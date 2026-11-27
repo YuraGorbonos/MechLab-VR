@@ -209,7 +209,7 @@ private void PointAtCurrentStep()
                 SetTitle("Смена завершена.");
                 if (message.type == "report")
                 {
-                    SetHint(message.payload);
+                    SetHint("Отчёт сохранён: " + System.IO.Path.GetFileName(message.payload));
                 }
             }
 
