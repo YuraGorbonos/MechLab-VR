@@ -23,7 +23,6 @@ MonoBehaviour:
   intentType: use_tool
   action: remove
   conditions: []
-  requiredToolIds:
-  - wrench
+  requiredToolIds: []
   highlightTargetId: caliper_front_left
   isOptional: 0

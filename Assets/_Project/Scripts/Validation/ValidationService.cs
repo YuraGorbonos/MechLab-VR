@@ -12,6 +12,12 @@ namespace SkillForge.Validation
                 return ValidationResult.StepNotActive;
             }
 
+            // Other steps are confirmed through StepConfirmMessage, not by a tool intention.
+            if (currentStep.input != StepInput.HeldTool)
+            {
+                return ValidationResult.InvalidAction;
+            }
+
             if (currentStep.requiredToolIds != null &&
                 currentStep.requiredToolIds.Length > 0 &&
                 (string.IsNullOrEmpty(intent.tool) || !currentStep.requiredToolIds.Contains(intent.tool)))

@@ -75,7 +75,7 @@ private void Update()
 {
     if (CanPerform(StepInput.Shortcut) && TriggerPressed())
     {
-        NetworkMessageSender.SendIntention(_step.intention);
+        NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.Shortcut);
     }
 
     if (_handTool != null && !_toolIntentionSent &&
@@ -240,7 +240,7 @@ private Transform GetPointTarget(out string label)
         label = "Поднесите сканер к разъёму";
     }
 
-    return GetGuide(_step.intention.targetObject);
+    return GetGuide(_step.targetId);
 }
 
         private Transform GetGuide(string targetId)
@@ -259,7 +259,7 @@ private Transform GetPointTarget(out string label)
             _step = message;
             _toolIntentionSent = false;
             _pointTarget = null;
-            var hasStep = !string.IsNullOrEmpty(message.intention.action);
+            var hasStep = !string.IsNullOrEmpty(message.instruction);
             var hasButton = hasStep && message.input == StepInput.TabletButton;
             _stepButton.gameObject.SetActive(hasButton);
             _stepButtonLabel.text = message.buttonLabel;
@@ -301,10 +301,8 @@ private Transform GetPointTarget(out string label)
         public void TryUseTool(ToolInteractionHandler tool)
         {
             if (CanPerform(StepInput.HeldTool) && tool.TryInteract(out var intention) &&
-                intention.targetObject == _step.intention.targetObject)
+                intention.targetObject == _step.targetId)
             {
-                intention.intentType = _step.intention.intentType;
-                intention.action = _step.intention.action;
                 NetworkMessageSender.SendIntention(intention);
                 _toolIntentionSent = true;
             }
@@ -312,7 +310,7 @@ private Transform GetPointTarget(out string label)
 
         private bool CanPerform(StepInput input)
         {
-            return _step.input == input && !string.IsNullOrEmpty(_step.intention.action) &&
+            return _step.input == input && !string.IsNullOrEmpty(_step.instruction) &&
                    NetworkClient.isConnected;
         }
 
@@ -371,7 +369,7 @@ private Transform GetPointTarget(out string label)
         {
             if (CanPerform(StepInput.TabletButton))
             {
-                NetworkMessageSender.SendIntention(_step.intention);
+                NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.TabletButton);
             }
         }
 

@@ -64,7 +64,7 @@ private void OnUIUpdate(UpdateUIMessage msg)
     _step = msg;
     if (_currentActionButton != null)
     {
-        _currentActionButton.interactable = !string.IsNullOrEmpty(msg.intention.action);
+        _currentActionButton.interactable = !string.IsNullOrEmpty(msg.instruction);
     }
 
     UpdateStatus($"Шаг {msg.stepIndex + 1}. {msg.instruction}");
@@ -178,9 +178,9 @@ private void OnConnectClicked()
 
         private void SendCurrentAction()
         {
-            if (NetworkClient.isConnected && !string.IsNullOrEmpty(_step.intention.action))
+            if (NetworkClient.isConnected && !string.IsNullOrEmpty(_step.instruction))
             {
-                NetworkMessageSender.SendIntention(_step.intention);
+                NetworkMessageSender.SendStepConfirm(_step.stepIndex, _step.input);
             }
         }
     }

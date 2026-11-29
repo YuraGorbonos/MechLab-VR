@@ -24,7 +24,6 @@ MonoBehaviour:
   intentType: use_tool
   action: loosen
   conditions: []
-  requiredToolIds:
-  - wrench
+  requiredToolIds: []
   highlightTargetId: bolt_caliper_front_left_01
   isOptional: 0

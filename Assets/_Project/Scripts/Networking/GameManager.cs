@@ -126,11 +126,39 @@ namespace SkillForge.Networking
 
             if (validationResult != ValidationResult.Success)
             {
-                _educationModule.OnActionLogged(intent, false, validationResult.ToString());
-                SendErrorToClient(connection, validationResult.ToString());
+                RejectAction(connection, intent, validationResult);
                 return;
             }
 
+            CompleteCurrentStep(intent);
+        }
+
+        [Server]
+        public void ProcessStepConfirm(NetworkConnectionToClient connection, int stepIndex, StepInput input)
+        {
+            var currentStep = _educationModule.GetCurrentStep();
+
+            // A confirmation for an already finished step is a network race, not a player mistake.
+            if (!_isSessionActive || currentStep == null || stepIndex != _educationModule.CurrentStepIndex)
+            {
+                return;
+            }
+
+            var intent = currentStep.CreateIntention();
+            intent.playerId = connection.connectionId;
+
+            if (input == StepInput.HeldTool || input != currentStep.input)
+            {
+                RejectAction(connection, intent, ValidationResult.InvalidAction);
+                return;
+            }
+
+            CompleteCurrentStep(intent);
+        }
+
+        [Server]
+        private void CompleteCurrentStep(Intention intent)
+        {
             _workContext.ApplyAction(intent);
             _educationModule.OnActionLogged(intent, true, null);
 
@@ -144,6 +172,12 @@ namespace SkillForge.Networking
             {
                 EndSession();
             }
+        }
+
+        private void RejectAction(NetworkConnectionToClient connection, Intention intent, ValidationResult result)
+        {
+            _educationModule.OnActionLogged(intent, false, result.ToString());
+            SendErrorToClient(connection, result.ToString());
         }
 
         [Server]
@@ -219,7 +253,7 @@ namespace SkillForge.Networking
                 input = step != null ? step.input : default,
                 hint = step != null ? step.hint : null,
                 buttonLabel = step != null ? step.buttonLabel : null,
-                intention = step != null ? step.CreateIntention() : default,
+                targetId = step != null ? step.highlightTargetId : null,
                 removedTargetIds = _workContext.GetRemovedTargetIds()
             });
         }

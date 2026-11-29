@@ -8,6 +8,6 @@ public struct UpdateUIMessage : NetworkMessage
     public StepInput input;
     public string hint;
     public string buttonLabel;
-    public Intention intention;
+    public string targetId;
     public string[] removedTargetIds;
 }
