@@ -11,9 +11,9 @@ namespace SkillForge.Networking
 {
     public class GameManager : NetworkBehaviour
     {
-        public int CurrentStepIndex => _currentStepIndex;
+        public int CurrentStepIndex => _educationModule.CurrentStepIndex;
 
-        public string CurrentInstruction => _currentInstruction;
+        public string CurrentInstruction => _educationModule.GetCurrentStep()?.instruction ?? string.Empty;
 
         public bool IsSessionActive => _isSessionActive;
 
@@ -45,12 +45,6 @@ namespace SkillForge.Networking
 
         [Inject]
         private IActionLogger _actionLogger;
-
-        [SyncVar]
-        private int _currentStepIndex;
-
-        [SyncVar]
-        private string _currentInstruction;
 
         [SyncVar]
         private bool _isSessionActive;
@@ -106,11 +100,8 @@ namespace SkillForge.Networking
             _educationModule.Initialize(scenarioConfig);
             _isSessionActive = true;
             SendSessionState(true);
-            _currentStepIndex = 0;
 
             var currentStep = _educationModule.GetCurrentStep();
-            _currentInstruction = currentStep?.instruction ?? string.Empty;
-
             _carStateJson = _workContext.SerializeState();
 
             SendUIUpdate(currentStep);
@@ -145,21 +136,13 @@ namespace SkillForge.Networking
 
             _carStateJson = _workContext.SerializeState();
 
-            if (ShouldAdvanceStep())
+            _educationModule.MarkCurrentStepCompleted();
+            _educationModule.AdvanceStep();
+            SendUIUpdate(_educationModule.GetCurrentStep());
+
+            if (_educationModule.AllStepsCompleted())
             {
-                _educationModule.MarkCurrentStepCompleted();
-                _educationModule.AdvanceStep();
-                _currentStepIndex++;
-
-                var nextStep = _educationModule.GetCurrentStep();
-                _currentInstruction = nextStep?.instruction ?? string.Empty;
-
-                SendUIUpdate(nextStep);
-
-                if (_educationModule.AllStepsCompleted())
-                {
-                    EndSession();
-                }
+                EndSession();
             }
         }
 
@@ -178,26 +161,6 @@ namespace SkillForge.Networking
         public CarState GetCarState()
         {
             return ((CarWorkContext)_workContext).GetState();
-        }
-
-        private bool ShouldAdvanceStep()
-        {
-            var currentStep = _educationModule.GetCurrentStep();
-
-            if (currentStep == null || currentStep.conditions == null)
-            {
-                return true;
-            }
-
-            foreach (var condition in currentStep.conditions)
-            {
-                if (!_workContext.CheckCondition(condition))
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         [Server]
@@ -251,8 +214,8 @@ namespace SkillForge.Networking
         {
             NetworkServer.SendToAll(new UpdateUIMessage
             {
-                instruction = _currentInstruction,
-                stepIndex = _currentStepIndex,
+                instruction = step != null ? step.instruction : string.Empty,
+                stepIndex = _educationModule.CurrentStepIndex,
                 input = step != null ? step.input : default,
                 hint = step != null ? step.hint : null,
                 buttonLabel = step != null ? step.buttonLabel : null,

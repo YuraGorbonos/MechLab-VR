@@ -19,7 +19,6 @@ namespace SkillForge.Core
         public string buttonLabel;
         public string intentType = "use_tool";
         public string action;
-        public StepCondition[] conditions;
         public string[] requiredToolIds;
         public string highlightTargetId;
         public bool isOptional;

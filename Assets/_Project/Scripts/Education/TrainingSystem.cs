@@ -10,7 +10,7 @@ namespace SkillForge.Education
     {
         public event Action<ScenarioStep> OnStepChanged;
 
-        public ScenarioData DefaultScenario;
+        public int CurrentStepIndex => _currentStepIndex;
 
         private ScenarioConfig _config;
         private int _currentStepIndex;
@@ -29,26 +29,6 @@ namespace SkillForge.Education
 
         public void Initialize(ScenarioConfig config)
         {
-            if (config.steps == null || config.steps.Length == 0)
-            {
-                ScenarioData data = DefaultScenario;
-
-                if (!string.IsNullOrEmpty(config.scenarioId) && (data == null || data.scenarioId != config.scenarioId))
-                {
-                    data = Resources.Load<ScenarioData>($"Scenarios/Data/{config.scenarioId}");
-                }
-
-                if (data != null)
-                {
-                    config.steps = data.steps;
-
-                    if (string.IsNullOrEmpty(config.scenarioId))
-                    {
-                        config.scenarioId = data.scenarioId;
-                    }
-                }
-            }
-
             _config = config;
             _currentStepIndex = 0;
             _completedSteps.Clear();

@@ -15,15 +15,12 @@ namespace SkillForge.Core
         public ServerUI serverUI;
         public CustomNetworkManager customNetworkManager;
         public GameManager gameManager;
-        public ScenarioData defaultScenario;
 
         public override void InstallBindings()
         {
             AppContainer.ServerContainer = Container;
 
-            var trainingSystem = new TrainingSystem();
-            trainingSystem.DefaultScenario = defaultScenario;
-            Container.Bind<IEducationModule>().FromInstance(trainingSystem).AsSingle();
+            Container.Bind<IEducationModule>().To<TrainingSystem>().AsSingle();
             Container.Bind<IWorkContext>().To<CarWorkContext>().AsSingle();
             Container.Bind<IValidationService>().To<ValidationService>().AsSingle();
             Container.Bind<IPlayerManager>().To<PlayerManager>().AsSingle();

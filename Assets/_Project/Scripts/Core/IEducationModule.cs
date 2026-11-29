@@ -6,6 +6,8 @@ namespace SkillForge.Core
     {
         event Action<ScenarioStep> OnStepChanged;
 
+        int CurrentStepIndex { get; }
+
         void Initialize(ScenarioConfig config);
 
         ScenarioStep GetCurrentStep();

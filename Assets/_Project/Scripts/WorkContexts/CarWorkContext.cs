@@ -31,11 +31,6 @@ namespace SkillForge.WorkContexts
             ResetState();
         }
 
-        public ValidationResult ValidateAction(Intention intent, ScenarioStep currentStep)
-        {
-            return ValidationResult.Success;
-        }
-
         public void ApplyAction(Intention intent)
         {
             switch (intent.action)
@@ -78,48 +73,6 @@ namespace SkillForge.WorkContexts
             }
 
             OnWorkStateChanged?.Invoke();
-        }
-
-        public bool CheckCondition(StepCondition condition)
-        {
-            if (condition == null)
-            {
-                return true;
-            }
-
-            return condition.IsMet(this);
-        }
-
-        public bool IsWorkCompleted()
-        {
-            return false;
-        }
-
-        public DiagnosticResult GetDiagnosticStatus(string subsystem)
-        {
-            _diagnosedSubsystems.Add(subsystem);
-
-            switch (subsystem.ToLower())
-            {
-                case "brakes":
-                    bool brakesOk = _state.brakeFluidLevel >= 0.5f;
-
-                    return new DiagnosticResult(subsystem, brakesOk,
-                                                brakesOk ? "Brake system OK" : $"Low brake fluid: {_state.brakeFluidLevel:F1}");
-
-                case "engine":
-                    bool engineOk = _state.oilLevel >= 0.3f && _state.timingBeltOk;
-
-                    return new DiagnosticResult(subsystem, engineOk,
-                                                engineOk ? "Engine OK" : $"Oil: {_state.oilLevel:F1}, Timing belt: {_state.timingBeltOk}");
-
-                case "battery":
-                    return new DiagnosticResult(subsystem, _state.batteryCharged,
-                                                _state.batteryCharged ? "Battery charged" : "Battery discharged");
-
-                default:
-                    return new DiagnosticResult(subsystem, true, $"Unknown subsystem: {subsystem}");
-            }
         }
 
         public PartState GetPartState(string partId)
@@ -200,11 +153,6 @@ namespace SkillForge.WorkContexts
         public CarState GetState()
         {
             return _state;
-        }
-
-        public bool WasSubsystemDiagnosed(string subsystem)
-        {
-            return _diagnosedSubsystems.Contains(subsystem);
         }
 
         public void ResetState()
