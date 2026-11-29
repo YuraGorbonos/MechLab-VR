@@ -1,6 +1,6 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+using System.Collections;
 using Mirror;
+using SkillForge.Demo;
 using SkillForge.Core;
 using SkillForge.Networking;
 using TMPro;
@@ -11,148 +11,72 @@ namespace SkillForge.UI
 {
     public class DebugClientUI : MonoBehaviour
     {
-        [Header("UI Elements")]
-        [SerializeField] private GameObject _actionPanel; // TODO: assign in Inspector
-        [SerializeField] private TMP_Text _statusText; // TODO: assign in Inspector
-        [SerializeField] private TMP_Text _errorText; // TODO: assign in Inspector
-        [SerializeField] private Button _connectButton; // TODO: assign in Inspector
+        [Header("UI Elements"), SerializeField]
+        private GameObject _actionPanel;
 
-        [SerializeField] private Button _btnScanDiagPort; // TODO: assign in Inspector
-        [SerializeField] private Button _btnScanBrakes; // TODO: assign in Inspector
-        [SerializeField] private Button _btnLoosenBoltLeft; // TODO: assign in Inspector
-        [SerializeField] private Button _btnRemoveCaliperLeft; // TODO: assign in Inspector
-        [SerializeField] private Button _btnRemoveBrakePadLeft; // TODO: assign in Inspector
-        [SerializeField] private Button _btnInstallBrakePadLeft; // TODO: assign in Inspector
-        [SerializeField] private Button _btnInstallCaliperLeft; // TODO: assign in Inspector
-        [SerializeField] private Button _btnTightenBoltLeft; // TODO: assign in Inspector
+        [SerializeField]
+        private TMP_Text _statusText;
 
-        private IntentionSender _intentionSender;
+        [SerializeField]
+        private TMP_Text _errorText;
+
+        [SerializeField]
+        private Button _connectButton;
+
+        [SerializeField] private DemoTaskSpace _taskSpace;
+        [SerializeField] private Button _currentActionButton;
+
+        [SerializeField]
+        private Button _btnEndSession;
+
         private int _playerId = -1;
+        private UpdateUIMessage _step;
 
-        private void Start()
-        {
-            if (_connectButton != null)
-                _connectButton.onClick.AddListener(OnConnectClicked);
+private void Start()
+{
+    if (_connectButton != null)
+    {
+        _connectButton.onClick.AddListener(OnConnectClicked);
+    }
 
-            SetupActionButtons();
+    if (_currentActionButton != null)
+    {
+        _currentActionButton.onClick.AddListener(SendCurrentAction);
+    }
 
-            if (_actionPanel != null)
-                _actionPanel.SetActive(false);
+    if (_btnEndSession != null)
+    {
+        _btnEndSession.onClick.AddListener(NetworkMessageSender.SendEndSession);
+    }
 
-            UpdateStatus("Not connected.");
-            GameManager.OnErrorReceived += OnServerErrorReceived;
-        }
+    if (_actionPanel != null)
+    {
+        _actionPanel.SetActive(false);
+    }
+
+    UpdateStatus("Not connected.");
+    _taskSpace.GameMessageReceived += OnGameNetworkMessage;
+    _taskSpace.StepUpdated += OnUIUpdate;
+}
+
+private void OnUIUpdate(UpdateUIMessage msg)
+{
+    _step = msg;
+    if (_currentActionButton != null)
+    {
+        _currentActionButton.interactable = !string.IsNullOrEmpty(msg.intention.action);
+    }
+
+    UpdateStatus($"Шаг {msg.stepIndex + 1}. {msg.instruction}");
+}
+
 
         private void OnDestroy()
         {
-            GameManager.OnErrorReceived -= OnServerErrorReceived;
-        }
-
-        private void OnServerErrorReceived(string message)
-        {
-            ShowError(message);
-        }
-
-        private void SetupActionButtons()
-        {
-            if (_btnScanDiagPort != null)
-                _btnScanDiagPort.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "scan",
-                    targetObject = "diag_port"
-                }));
-
-            if (_btnScanBrakes != null)
-                _btnScanBrakes.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "scan",
-                    targetObject = "brakes"
-                }));
-
-            if (_btnLoosenBoltLeft != null)
-                _btnLoosenBoltLeft.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "use_tool",
-                    targetObject = "bolt_caliper_front_left_01",
-                    tool = "wrench",
-                    action = "loosen"
-                }));
-
-            if (_btnRemoveCaliperLeft != null)
-                _btnRemoveCaliperLeft.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "use_tool",
-                    targetObject = "caliper_front_left",
-                    action = "remove"
-                }));
-
-            if (_btnRemoveBrakePadLeft != null)
-                _btnRemoveBrakePadLeft.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "use_tool",
-                    targetObject = "brake_pad_front_left",
-                    action = "remove"
-                }));
-
-            if (_btnInstallBrakePadLeft != null)
-                _btnInstallBrakePadLeft.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "use_tool",
-                    targetObject = "brake_pad_front_left",
-                    action = "install"
-                }));
-
-            if (_btnInstallCaliperLeft != null)
-                _btnInstallCaliperLeft.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "use_tool",
-                    targetObject = "caliper_front_left",
-                    action = "install"
-                }));
-
-            if (_btnTightenBoltLeft != null)
-                _btnTightenBoltLeft.onClick.AddListener(() => SendIntention(new Intention
-                {
-                    playerId = _playerId,
-                    intentType = "use_tool",
-                    targetObject = "bolt_caliper_front_left_01",
-                    tool = "wrench",
-                    action = "tighten"
-                }));
-        }
-
-        private void OnConnectClicked()
-        {
-            var networkManager = NetworkManager.singleton;
-            if (networkManager == null)
+            if (_taskSpace != null)
             {
-                ShowError("NetworkManager not found.");
-                return;
-            }
-
-            if (!NetworkClient.isConnected)
-            {
-                Debug.Log($"[DebugClientUI] Starting client, connecting to {networkManager.networkAddress}:{networkManager.GetComponent<Transport>()?.GetType().Name}");
-                networkManager.StartClient();
-                UpdateStatus("Connecting...");
-                StartCoroutine(CheckConnectionTimeout());
-            }
-        }
-
-        private IEnumerator CheckConnectionTimeout()
-        {
-            yield return new WaitForSeconds(5f);
-            if (!NetworkClient.isConnected)
-            {
-                ShowError($"Connection timed out. Server at {NetworkManager.singleton?.networkAddress ?? "unknown"} not reachable.");
-                UpdateStatus("Connection failed.");
+                _taskSpace.GameMessageReceived -= OnGameNetworkMessage;
+                _taskSpace.StepUpdated -= OnUIUpdate;
             }
         }
 
@@ -161,32 +85,16 @@ namespace SkillForge.UI
             if (_playerId < 0 && NetworkClient.isConnected && NetworkClient.localPlayer != null)
             {
                 _playerId = (int)NetworkClient.localPlayer.netId;
-                _intentionSender = NetworkClient.localPlayer.GetComponent<IntentionSender>();
                 SetPlayerId(_playerId);
             }
-        }
-
-        private void SendIntention(Intention intent)
-        {
-            if (_intentionSender == null)
-            {
-                ShowError("IntentionSender not found.");
-                return;
-            }
-
-            if (!_intentionSender.isOwned)
-            {
-                ShowError("IntentionSender not owned by this client.");
-                return;
-            }
-
-            _intentionSender.CmdSendIntention(intent);
         }
 
         public void UpdateStatus(string message)
         {
             if (_statusText != null)
+            {
                 _statusText.text = message;
+            }
         }
 
         public void ShowError(string message)
@@ -204,10 +112,76 @@ namespace SkillForge.UI
         {
             _playerId = id;
             UpdateStatus($"Connected as Player {id}");
+        }
 
+        private void OnSessionActiveChanged(bool active)
+        {
             if (_actionPanel != null)
-                _actionPanel.SetActive(true);
+            {
+                _actionPanel.SetActive(active);
+            }
+
+            if (_statusText != null)
+            {
+                _statusText.text = active ? "Session active" : "Waiting for session...";
+            }
+        }
+
+        private void OnGameNetworkMessage(GameNetworkMessage msg)
+        {
+            switch (msg.type)
+            {
+                case "session_state":
+                    OnSessionActiveChanged(msg.payload == "1");
+                    break;
+                case "error":
+                    ShowError(msg.payload);
+                    break;
+                case "report":
+                    UpdateStatus("Отчёт: " + msg.payload);
+                    break;
+            }
+        }
+
+private void OnConnectClicked()
+{
+    if (NetworkClient.isConnected || NetworkServer.active)
+    {
+        UpdateStatus(NetworkClient.isConnected ? "Connected." : "Host is running.");
+        return;
+    }
+
+    var networkManager = NetworkManager.singleton;
+
+    if (networkManager == null)
+    {
+        ShowError("NetworkManager not found.");
+        return;
+    }
+
+    Debug.Log($"[DebugClientUI] Starting client, connecting to {networkManager.networkAddress}");
+    networkManager.StartClient();
+    UpdateStatus("Connecting...");
+    StartCoroutine(CheckConnectionTimeout());
+}
+
+        private IEnumerator CheckConnectionTimeout()
+        {
+            yield return new WaitForSeconds(5f);
+
+            if (!NetworkClient.isConnected)
+            {
+                ShowError($"Connection timed out. Server at {NetworkManager.singleton?.networkAddress ?? "unknown"} not reachable.");
+                UpdateStatus("Connection failed.");
+            }
+        }
+
+        private void SendCurrentAction()
+        {
+            if (NetworkClient.isConnected && !string.IsNullOrEmpty(_step.intention.action))
+            {
+                NetworkMessageSender.SendIntention(_step.intention);
+            }
         }
     }
 }
-
