@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e605d40ca441dd74bb9485a6ad21f783, type: 3}
-  m_Name: loosen_bolts
+  m_Name: 03_loosen_bolts
   m_EditorClassIdentifier: Assembly-CSharp::SkillForge.Core.ScenarioStep
   stepId: loosen_bolts
   instruction: "\u041E\u0442\u043A\u0440\u0443\u0442\u0438\u0442\u0435 \u0431\u043E\u043B\u0442\u044B
@@ -23,8 +23,7 @@ MonoBehaviour:
   buttonLabel: 
   intentType: use_tool
   action: loosen
-  conditions:
-  - {fileID: 11400000, guid: 39b7dee31b496f446ada6d091b66b802, type: 2}
+  conditions: []
   requiredToolIds:
   - wrench
   highlightTargetId: bolt_caliper_front_left_01

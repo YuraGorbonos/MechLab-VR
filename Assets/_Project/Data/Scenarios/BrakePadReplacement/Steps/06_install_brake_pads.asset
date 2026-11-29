@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e605d40ca441dd74bb9485a6ad21f783, type: 3}
-  m_Name: install_brake_pads
+  m_Name: 06_install_brake_pads
   m_EditorClassIdentifier: Assembly-CSharp::SkillForge.Core.ScenarioStep
   stepId: install_brake_pads
   instruction: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u043D\u043E\u0432\u044B\u0435
@@ -22,8 +22,7 @@ MonoBehaviour:
   buttonLabel: 
   intentType: use_tool
   action: install
-  conditions:
-  - {fileID: 11400000, guid: f93f530cc87b33a47a1dd954152c111c, type: 2}
+  conditions: []
   requiredToolIds: []
   highlightTargetId: brake_pad_front_left
   isOptional: 0
