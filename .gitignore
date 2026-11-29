@@ -107,3 +107,8 @@ InitTestScene*.unity*
 
 # Local Code Review Graph database
 /.code-review-graph/
+
+# Meta XR: local Immersive Debugger agent token and generated simulator API layers
+/Assets/Resources/DevAgentSettings.asset
+/Assets/Resources/DevAgentSettings.asset.meta
+/Assets/XR/APILayers~/
