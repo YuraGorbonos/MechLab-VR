@@ -27,19 +27,18 @@ namespace SkillForge.Demo
         }
 
         [SerializeField] private TargetView[] _targets;
-        [SerializeField] private Transform _boardMount;
         [SerializeField] private ToolInteractionHandler _handTool;
         [SerializeField] private Material _outlineMaterial;
+        [SerializeField] private Button _stepButton;
+        [SerializeField] private Text _stepButtonLabel;
+        [SerializeField] private Text _title;
+        [SerializeField] private Text _hint;
 
         public event Action<UpdateUIMessage> StepUpdated;
         public event Action<GameNetworkMessage> GameMessageReceived;
 
         private UpdateUIMessage _step;
         private bool _toolIntentionSent;
-        private Button _stepButton;
-        private Text _stepButtonLabel;
-        private Text _title;
-        private Text _hint;
         private Transform _arrow;
         private Text _arrowLabel;
         private XRGrabInteractable _handGrab;
@@ -51,7 +50,7 @@ namespace SkillForge.Demo
         {
             _outline = new TargetOutline(_outlineMaterial);
             if (_handTool != null) _handGrab = _handTool.GetComponent<XRGrabInteractable>();
-            BuildBoard();
+            _stepButton.onClick.AddListener(OnStepButtonClicked);
             CreatePointer();
             _arrow.gameObject.SetActive(false);
             NetworkClient.RegisterHandler<UpdateUIMessage>(OnStep);
@@ -61,6 +60,7 @@ namespace SkillForge.Demo
 
         private void OnDestroy()
         {
+            if (_stepButton != null) _stepButton.onClick.RemoveListener(OnStepButtonClicked);
             _outline?.Dispose();
             NetworkClient.UnregisterHandler<UpdateUIMessage>();
             NetworkClient.UnregisterHandler<GameNetworkMessage>();
@@ -324,45 +324,6 @@ private Transform GetPointTarget(out string label)
                     visual.SetActive(visible);
                 }
             }
-        }
-
-        private void BuildBoard()
-        {
-            var canvasObject = new GameObject("TaskBoard");
-            canvasObject.transform.SetParent(_boardMount, false);
-            var canvas = canvasObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvasObject.AddComponent<TrackedDeviceGraphicRaycaster>();
-            var rect = canvas.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(900f, 420f);
-
-            var panel = new GameObject("Panel");
-            panel.transform.SetParent(canvasObject.transform, false);
-            var panelRect = panel.AddComponent<RectTransform>();
-            panelRect.anchorMin = Vector2.zero;
-            panelRect.anchorMax = Vector2.one;
-            panelRect.offsetMin = Vector2.zero;
-            panelRect.offsetMax = Vector2.zero;
-            var image = panel.AddComponent<Image>();
-            image.color = new Color(0.08f, 0.1f, 0.12f, 0.92f);
-            image.raycastTarget = false;
-
-            _title = CreateText(panel.transform, "Title", new Vector2(0f, 40f), 40);
-            _hint = CreateText(panel.transform, "Hint", new Vector2(0f, -120f), 26);
-            _hint.color = new Color(0.95f, 0.78f, 0.35f);
-
-            var buttonObject = new GameObject("StepButton");
-            buttonObject.transform.SetParent(panel.transform, false);
-            var buttonRect = buttonObject.AddComponent<RectTransform>();
-            buttonRect.sizeDelta = new Vector2(460f, 78f);
-            buttonRect.anchoredPosition = new Vector2(0f, -40f);
-            var buttonImage = buttonObject.AddComponent<Image>();
-            buttonImage.color = new Color(0.16f, 0.34f, 0.48f);
-            _stepButton = buttonObject.AddComponent<Button>();
-            _stepButton.targetGraphic = buttonImage;
-            _stepButton.onClick.AddListener(OnStepButtonClicked);
-            _stepButtonLabel = CreateText(buttonObject.transform, "Label", Vector2.zero, 32);
-            buttonObject.SetActive(false);
         }
 
         private void OnStepButtonClicked()
