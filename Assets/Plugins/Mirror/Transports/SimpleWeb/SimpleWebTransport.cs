@@ -45,7 +45,7 @@ namespace Mirror.SimpleWeb
         [Tooltip("Protocols that SSL certificate is created to support.")]
         public SslProtocols sslProtocols = SslProtocols.Tls12;
 
-        [Tooltip("Path to json file that contains path to cert and its password\nUse Json file so that cert password is not included in client builds\nSee Assets/Mirror/Transports/.cert.example.Json")]
+        [Tooltip("Path to json file that contains path to cert and its password\nUse Json file so that cert password is not included in client builds\nSee Assets/Plugins/Mirror/Transports/SimpleWeb/.cert.example.Json")]
         public string sslCertJson = "./cert.json";
 
         [Header("Server settings")]

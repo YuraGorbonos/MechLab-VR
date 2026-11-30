@@ -1873,7 +1873,7 @@ MonoBehaviour:
   timeInterpolationGui: 0
   Zone: {fileID: 3460729395543957449, guid: de939020b5e2aa5489ebcc4002d75d54, type: 3}
   subScenes:
-  - Assets/Mirror/Examples/AdditiveScenes/Scenes/MirrorAdditiveScenesSubScene.unity
+  - Assets/Plugins/Mirror/Examples/AdditiveScenes/Scenes/MirrorAdditiveScenesSubScene.unity
 --- !u!4 &1661834279
 Transform:
   m_ObjectHideFlags: 0

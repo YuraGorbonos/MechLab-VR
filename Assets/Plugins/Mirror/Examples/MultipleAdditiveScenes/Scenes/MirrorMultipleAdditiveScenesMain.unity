@@ -292,7 +292,7 @@ MonoBehaviour:
     type: 3}
   poolSize: 20
   instances: 2
-  gameScene: Assets/Mirror/Examples/MultipleAdditiveScenes/Scenes/MirrorMultipleAdditiveScenesGame.unity
+  gameScene: Assets/Plugins/Mirror/Examples/MultipleAdditiveScenes/Scenes/MirrorMultipleAdditiveScenesGame.unity
 --- !u!4 &69965670
 Transform:
   m_ObjectHideFlags: 0

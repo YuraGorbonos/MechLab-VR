@@ -351,8 +351,8 @@ MonoBehaviour:
   sendRate: 30
   autoStartServerBuild: 0
   autoConnectClientBuild: 0
-  offlineScene: Assets/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsOffline.unity
-  onlineScene: Assets/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsOnline.unity
+  offlineScene: Assets/Plugins/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsOffline.unity
+  onlineScene: Assets/Plugins/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsOnline.unity
   offlineSceneLoadDelay: 0
   transport: {fileID: 1074858615}
   networkAddress: localhost
@@ -381,8 +381,8 @@ MonoBehaviour:
   evaluationInterval: 3
   timeInterpolationGui: 0
   additiveScenes:
-  - Assets/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsSubLevel1.unity
-  - Assets/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsSubLevel2.unity
+  - Assets/Plugins/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsSubLevel1.unity
+  - Assets/Plugins/Mirror/Examples/AdditiveLevels/Scenes/MirrorAdditiveLevelsSubLevel2.unity
   fadeInOut: {fileID: 1300359890}
 --- !u!4 &1074858617
 Transform:

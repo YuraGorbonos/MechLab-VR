@@ -261,8 +261,8 @@ MonoBehaviour:
   headlessStartMode: 1
   editorAutoStart: 0
   sendRate: 30
-  offlineScene: Assets/Mirror/Examples/Room/Scenes/MirrorRoomOffline.unity
-  onlineScene: Assets/Mirror/Examples/Room/Scenes/MirrorRoomOnline.unity
+  offlineScene: Assets/Plugins/Mirror/Examples/Room/Scenes/MirrorRoomOffline.unity
+  onlineScene: Assets/Plugins/Mirror/Examples/Room/Scenes/MirrorRoomOnline.unity
   offlineSceneLoadDelay: 0
   transport: {fileID: 2008127830}
   networkAddress: localhost
@@ -294,8 +294,8 @@ MonoBehaviour:
   minPlayers: 1
   roomPlayerPrefab: {fileID: 114033720796874720, guid: deae2134a1d77704b9c595efe69767dd,
     type: 3}
-  RoomScene: Assets/Mirror/Examples/Room/Scenes/MirrorRoomOnline.unity
-  GameplayScene: Assets/Mirror/Examples/Room/Scenes/MirrorRoomGame.unity
+  RoomScene: Assets/Plugins/Mirror/Examples/Room/Scenes/MirrorRoomOnline.unity
+  GameplayScene: Assets/Plugins/Mirror/Examples/Room/Scenes/MirrorRoomGame.unity
   _allPlayersReady: 0
   clientIndex: 0
   rewardPrefab: {fileID: 1139254171913846, guid: 52f1c9ea06cfd154cb68ff9d1b66fc13,
