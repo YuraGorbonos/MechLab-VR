@@ -101,10 +101,9 @@ namespace SkillForge.Networking
             _isSessionActive = true;
             SendSessionState(true);
 
-            var currentStep = _educationModule.GetCurrentStep();
             _carStateJson = _workContext.SerializeState();
 
-            SendUIUpdate(currentStep);
+            SendCurrentStep();
 
             Debug.Log($"[GameManager] Session started: {config.scenarioId}");
         }
@@ -166,7 +165,7 @@ namespace SkillForge.Networking
 
             _educationModule.MarkCurrentStepCompleted();
             _educationModule.AdvanceStep();
-            SendUIUpdate(_educationModule.GetCurrentStep());
+            SendCurrentStep();
 
             if (_educationModule.AllStepsCompleted())
             {
@@ -244,9 +243,11 @@ namespace SkillForge.Networking
             NetworkServer.SendToAll(msg);
         }
 
-        private void SendUIUpdate(ScenarioStep step)
+        [Server]
+        public void SendCurrentStep(NetworkConnectionToClient target = null)
         {
-            NetworkServer.SendToAll(new UpdateUIMessage
+            var step = _educationModule.GetCurrentStep();
+            var message = new UpdateUIMessage
             {
                 instruction = step != null ? step.instruction : string.Empty,
                 stepIndex = _educationModule.CurrentStepIndex,
@@ -255,7 +256,16 @@ namespace SkillForge.Networking
                 buttonLabel = step != null ? step.buttonLabel : null,
                 targetId = step != null ? step.highlightTargetId : null,
                 removedTargetIds = _workContext.GetRemovedTargetIds()
-            });
+            };
+
+            if (target == null)
+            {
+                NetworkServer.SendToAll(message);
+            }
+            else
+            {
+                target.Send(message);
+            }
         }
 
         private void OnWorkContextStateChanged()

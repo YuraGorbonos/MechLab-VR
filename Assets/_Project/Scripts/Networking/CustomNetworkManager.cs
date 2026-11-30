@@ -55,6 +55,7 @@ namespace SkillForge.Networking
             if (_gameManager != null && _gameManager.IsSessionActive)
             {
                 conn.Send(new GameNetworkMessage { type = "session_state", payload = "1" });
+                _gameManager.SendCurrentStep(conn);
             }
 
             Debug.Log($"[CustomNetworkManager] Player {playerId} connected.");
