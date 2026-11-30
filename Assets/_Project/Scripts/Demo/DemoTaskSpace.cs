@@ -7,8 +7,9 @@ using SkillForge.VR;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
-using UnityEngine.XR.Interaction.Toolkit.Inputs;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 using UnityEngine.InputSystem.Controls;
 
@@ -28,6 +29,8 @@ namespace SkillForge.Demo
 
         [SerializeField] private TargetView[] _targets;
         [SerializeField] private ToolInteractionHandler _handTool;
+        [SerializeField] private XRSocketInteractor _scannerDock;
+        [SerializeField] private InteractableObject _scannerPort;
         [SerializeField] private Material _outlineMaterial;
         [SerializeField] private Button _stepButton;
         [SerializeField] private Text _stepButtonLabel;
@@ -50,6 +53,9 @@ namespace SkillForge.Demo
         {
             _outline = new TargetOutline(_outlineMaterial);
             if (_handTool != null) _handGrab = _handTool.GetComponent<XRGrabInteractable>();
+            _scannerDock.socketActive = false;
+            _scannerDock.hoverEntered.AddListener(OnScannerDockHovered);
+            _scannerDock.selectEntered.AddListener(OnScannerDocked);
             _stepButton.onClick.AddListener(OnStepButtonClicked);
             CreatePointer();
             _arrow.gameObject.SetActive(false);
@@ -61,6 +67,12 @@ namespace SkillForge.Demo
         private void OnDestroy()
         {
             if (_stepButton != null) _stepButton.onClick.RemoveListener(OnStepButtonClicked);
+            if (_scannerDock != null)
+            {
+                _scannerDock.hoverEntered.RemoveListener(OnScannerDockHovered);
+                _scannerDock.selectEntered.RemoveListener(OnScannerDocked);
+            }
+
             _outline?.Dispose();
             NetworkClient.UnregisterHandler<UpdateUIMessage>();
             NetworkClient.UnregisterHandler<GameNetworkMessage>();
@@ -76,12 +88,6 @@ private void Update()
     if (CanPerform(StepInput.Shortcut) && TriggerPressed())
     {
         NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.Shortcut);
-    }
-
-    if (_handTool != null && !_toolIntentionSent &&
-        XRInputModalityManager.currentInputMode.Value == XRInputModalityManager.InputMode.TrackedHand)
-    {
-        TryUseTool(_handTool);
     }
 
     PointAtCurrentStep();
@@ -229,15 +235,9 @@ private Transform GetPointTarget(out string label)
         return _stepButton.transform;
     }
 
-    if (_step.input == StepInput.HeldTool && _handGrab != null)
+    if (IsScannerStep())
     {
-        if (!_handGrab.isSelected)
-        {
-            label = "Диагностический сканер\nВозьмите его";
-            return _handTool.transform;
-        }
-
-        label = "Поднесите сканер к разъёму";
+        label = "Зона подключения сканера";
     }
 
     return GetGuide(_step.targetId);
@@ -259,6 +259,7 @@ private Transform GetPointTarget(out string label)
             _step = message;
             _toolIntentionSent = false;
             _pointTarget = null;
+            _scannerDock.socketActive = IsScannerStep() || _scannerDock.hasSelection;
             var hasStep = !string.IsNullOrEmpty(message.instruction);
             var hasButton = hasStep && message.input == StepInput.TabletButton;
             _stepButton.gameObject.SetActive(hasButton);
@@ -284,6 +285,7 @@ private Transform GetPointTarget(out string label)
             else if ((message.type == "session_state" && message.payload == "0") || message.type == "report")
             {
                 _step = default;
+                _scannerDock.socketActive = _scannerDock.hasSelection;
                 _pointTarget = null;
                 _outline.Clear();
                 _stepButton.gameObject.SetActive(false);
@@ -298,14 +300,34 @@ private Transform GetPointTarget(out string label)
             GameMessageReceived?.Invoke(message);
         }
 
-        public void TryUseTool(ToolInteractionHandler tool)
+        private bool IsScannerStep()
         {
-            if (CanPerform(StepInput.HeldTool) && tool.TryInteract(out var intention) &&
-                intention.targetObject == _step.targetId)
+            return CanPerform(StepInput.HeldTool) && _step.targetId == _scannerPort.GetTargetObjectId();
+        }
+
+        private void OnScannerDockHovered(HoverEnterEventArgs args)
+        {
+            if (!IsScannerStep() || args.interactableObject != _handGrab ||
+                !_handGrab.isSelected || _scannerDock.hasSelection)
             {
-                NetworkMessageSender.SendIntention(intention);
-                _toolIntentionSent = true;
+                return;
             }
+
+            var manager = _scannerDock.interactionManager;
+            manager.SelectExit(_handGrab.interactorsSelecting[0], _handGrab);
+            manager.SelectEnter((IXRSelectInteractor)_scannerDock, _handGrab);
+        }
+
+        private void OnScannerDocked(SelectEnterEventArgs args)
+        {
+            if (!IsScannerStep() || args.interactableObject != _handGrab || _toolIntentionSent)
+            {
+                return;
+            }
+
+            _toolIntentionSent = true;
+            _handGrab.interactionLayers = _scannerDock.interactionLayers;
+            NetworkMessageSender.SendIntention(_handTool.CreateIntention(_scannerPort));
         }
 
         private bool CanPerform(StepInput input)

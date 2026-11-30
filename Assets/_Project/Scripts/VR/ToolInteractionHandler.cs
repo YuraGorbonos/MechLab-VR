@@ -43,19 +43,21 @@ namespace SkillForge.VR
                 return false;
             }
 
-            var action = DetermineAction(nearest);
+            intention = CreateIntention(nearest);
+            Debug.Log($"[ToolInteractionHandler] Intention formed: target={intention.targetObject}, tool={toolId}, action={intention.action}");
+            return true;
+        }
 
-            intention = new Intention
+        public Intention CreateIntention(InteractableObject target)
+        {
+            return new Intention
             {
                 playerId = 1,
                 intentType = "use_tool",
-                targetObject = nearest.GetTargetObjectId(),
+                targetObject = target.GetTargetObjectId(),
                 tool = toolId,
-                action = action
+                action = DetermineAction(target)
             };
-
-            Debug.Log($"[ToolInteractionHandler] Intention formed: target={nearest.GetTargetObjectId()}, tool={toolId}, action={action}");
-            return true;
         }
 
         private string DetermineAction(InteractableObject target)

@@ -369,6 +369,7 @@ GameObject:
   - component: {fileID: 7299900099065257112}
   - component: {fileID: 5375631340828703090}
   - component: {fileID: 3996404746391729627}
+  - component: {fileID: 5427497559877008082}
   m_Layer: 0
   m_Name: TaskBoard
   m_TagString: Untagged
@@ -438,6 +439,23 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RaycastTriggerInteraction: 1
+--- !u!114 &5427497559877008082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7931153733121890368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
+  m_IgnoreReversedGraphics: 0
+  m_BlockingObjects: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &9078375958334025393
 GameObject:
   m_ObjectHideFlags: 0
