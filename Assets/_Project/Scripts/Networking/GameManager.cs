@@ -46,9 +46,6 @@ namespace SkillForge.Networking
         [Inject]
         private IReportGenerator _reportGenerator;
 
-        [Inject]
-        private IActionLogger _actionLogger;
-
         [SyncVar]
         private bool _isSessionActive;
 
@@ -64,11 +61,6 @@ namespace SkillForge.Networking
             base.OnStartServer();
 
             _workContext.OnWorkStateChanged += OnWorkContextStateChanged;
-
-            if (_educationModule is TrainingSystem trainingSystem)
-            {
-                trainingSystem.SetActionLogger(_actionLogger);
-            }
 
             Debug.Log("[GameManager] Server started, services initialized.");
         }

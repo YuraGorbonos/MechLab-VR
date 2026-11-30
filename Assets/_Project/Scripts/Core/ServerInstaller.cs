@@ -26,7 +26,6 @@ namespace SkillForge.Core
             Container.Bind<IPlayerManager>().To<PlayerManager>().AsSingle();
             Container.Bind<IHighlightService>().To<HighlightService>().AsSingle();
             Container.Bind<IDiagnosticService>().To<DiagnosticService>().AsSingle();
-            Container.Bind<IActionLogger>().To<ActionLogger>().AsSingle();
             Container.Bind<IReportGenerator>().To<ReportGenerator>().AsSingle();
 
             if (customNetworkManager != null)

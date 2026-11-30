@@ -17,7 +17,6 @@ namespace SkillForge.Education
         private readonly HashSet<string> _completedSteps;
         private readonly List<ActionLogEntry> _actionLog;
         private float _startTime;
-        private IActionLogger _actionLogger;
 
         public TrainingSystem()
         {
@@ -73,7 +72,7 @@ namespace SkillForge.Education
                            };
 
             _actionLog.Add(logEntry);
-            _actionLogger?.Log(intent, success, errorCode);
+            Debug.Log($"[ActionLogger] Player {intent.playerId} | {intent.intentType} -> {intent.targetObject} | {(success ? "OK" : errorCode)}");
         }
 
         public void MarkCurrentStepCompleted()
@@ -159,11 +158,6 @@ namespace SkillForge.Education
                          };
 
             return report;
-        }
-
-        public void SetActionLogger(IActionLogger logger)
-        {
-            _actionLogger = logger;
         }
     }
 }
