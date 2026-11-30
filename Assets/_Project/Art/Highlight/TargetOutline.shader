@@ -32,6 +32,8 @@ Shader "MechLab/TargetOutline"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                // Welded normal from TargetOutline; zero when the mesh had none.
+                float3 smoothNormalOS : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -47,8 +49,12 @@ Shader "MechLab/TargetOutline"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 // Width in world metres, so the Garage x100 scale does not affect it.
-                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz)
-                                  + TransformObjectToWorldNormal(input.normalOS) * _Width;
+                // The welded normal's length scales corners so adjoining faces move out by the full width.
+                float smoothLength = length(input.smoothNormalOS);
+                float3 normalWS = smoothLength > 0.5
+                    ? TransformObjectToWorldNormal(input.smoothNormalOS) * smoothLength
+                    : TransformObjectToWorldNormal(input.normalOS);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz) + normalWS * _Width;
                 output.positionCS = TransformWorldToHClip(positionWS);
                 return output;
             }

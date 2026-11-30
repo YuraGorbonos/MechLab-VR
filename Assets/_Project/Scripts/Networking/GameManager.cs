@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Mirror;
 using SkillForge.Core;
 using SkillForge.Education;
@@ -11,9 +12,9 @@ namespace SkillForge.Networking
 {
     public class GameManager : NetworkBehaviour
     {
-        public int CurrentStepIndex => _currentStepIndex;
+        public int CurrentStepIndex => _educationModule.CurrentStepIndex;
 
-        public string CurrentInstruction => _currentInstruction;
+        public string CurrentInstruction => _educationModule.GetCurrentStep()?.instruction ?? string.Empty;
 
         public bool IsSessionActive => _isSessionActive;
 
@@ -24,6 +25,8 @@ namespace SkillForge.Networking
         public static event Action<string> OnErrorReceived;
 
         public static event Action<string> OnReportGenerated;
+
+        public static event Action<string> OnReportSaveFailed;
 
         [Inject]
         private IEducationModule _educationModule;
@@ -43,15 +46,6 @@ namespace SkillForge.Networking
         [Inject]
         private IReportGenerator _reportGenerator;
 
-        [Inject]
-        private IActionLogger _actionLogger;
-
-        [SyncVar]
-        private int _currentStepIndex;
-
-        [SyncVar]
-        private string _currentInstruction;
-
         [SyncVar]
         private bool _isSessionActive;
 
@@ -67,11 +61,6 @@ namespace SkillForge.Networking
             base.OnStartServer();
 
             _workContext.OnWorkStateChanged += OnWorkContextStateChanged;
-
-            if (_educationModule is TrainingSystem trainingSystem)
-            {
-                trainingSystem.SetActionLogger(_actionLogger);
-            }
 
             Debug.Log("[GameManager] Server started, services initialized.");
         }
@@ -106,14 +95,10 @@ namespace SkillForge.Networking
             _educationModule.Initialize(scenarioConfig);
             _isSessionActive = true;
             SendSessionState(true);
-            _currentStepIndex = 0;
-
-            var currentStep = _educationModule.GetCurrentStep();
-            _currentInstruction = currentStep?.instruction ?? string.Empty;
 
             _carStateJson = _workContext.SerializeState();
 
-            SendUIUpdate(currentStep);
+            SendCurrentStep();
 
             Debug.Log($"[GameManager] Session started: {config.scenarioId}");
         }
@@ -135,32 +120,56 @@ namespace SkillForge.Networking
 
             if (validationResult != ValidationResult.Success)
             {
-                _educationModule.OnActionLogged(intent, false, validationResult.ToString());
-                SendErrorToClient(connection, validationResult.ToString());
+                RejectAction(connection, intent, validationResult);
                 return;
             }
 
+            CompleteCurrentStep(intent);
+        }
+
+        [Server]
+        public void ProcessStepConfirm(NetworkConnectionToClient connection, int stepIndex, StepInput input)
+        {
+            var currentStep = _educationModule.GetCurrentStep();
+
+            // A confirmation for an already finished step is a network race, not a player mistake.
+            if (!_isSessionActive || currentStep == null || stepIndex != _educationModule.CurrentStepIndex)
+            {
+                return;
+            }
+
+            var intent = currentStep.CreateIntention();
+            intent.playerId = connection.connectionId;
+
+            if (input == StepInput.HeldTool || input != currentStep.input)
+            {
+                RejectAction(connection, intent, ValidationResult.InvalidAction);
+                return;
+            }
+
+            CompleteCurrentStep(intent);
+        }
+
+        [Server]
+        private void CompleteCurrentStep(Intention intent)
+        {
             _workContext.ApplyAction(intent);
             _educationModule.OnActionLogged(intent, true, null);
 
-            _carStateJson = _workContext.SerializeState();
+            _educationModule.MarkCurrentStepCompleted();
+            _educationModule.AdvanceStep();
+            SendCurrentStep();
 
-            if (ShouldAdvanceStep())
+            if (_educationModule.AllStepsCompleted())
             {
-                _educationModule.MarkCurrentStepCompleted();
-                _educationModule.AdvanceStep();
-                _currentStepIndex++;
-
-                var nextStep = _educationModule.GetCurrentStep();
-                _currentInstruction = nextStep?.instruction ?? string.Empty;
-
-                SendUIUpdate(nextStep);
-
-                if (_educationModule.AllStepsCompleted())
-                {
-                    EndSession();
-                }
+                EndSession();
             }
+        }
+
+        private void RejectAction(NetworkConnectionToClient connection, Intention intent, ValidationResult result)
+        {
+            _educationModule.OnActionLogged(intent, false, result.ToString());
+            SendErrorToClient(connection, result.ToString());
         }
 
         [Server]
@@ -180,26 +189,6 @@ namespace SkillForge.Networking
             return ((CarWorkContext)_workContext).GetState();
         }
 
-        private bool ShouldAdvanceStep()
-        {
-            var currentStep = _educationModule.GetCurrentStep();
-
-            if (currentStep == null || currentStep.conditions == null)
-            {
-                return true;
-            }
-
-            foreach (var condition in currentStep.conditions)
-            {
-                if (!_workContext.CheckCondition(condition))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
         [Server]
         private void EndSession()
         {
@@ -212,7 +201,18 @@ namespace SkillForge.Networking
             _isSessionActive = false;
             SendSessionState(false);
             var report = _educationModule.GenerateReport();
-            var filePath = _reportGenerator.Generate(report);
+            string filePath;
+            try
+            {
+                filePath = _reportGenerator.Generate(report);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogException(error);
+                OnReportSaveFailed?.Invoke("Не удалось сохранить отчёт занятия.");
+                return;
+            }
+
             Debug.Log($"[GameManager] Session ended. Score: {report.score:F1}% | Grade: {report.grade}");
             SendReport(filePath);
         }
@@ -247,18 +247,30 @@ namespace SkillForge.Networking
             NetworkServer.SendToAll(msg);
         }
 
-        private void SendUIUpdate(ScenarioStep step)
+        [Server]
+        public void SendCurrentStep(NetworkConnectionToClient target = null)
         {
-            NetworkServer.SendToAll(new UpdateUIMessage
+            var step = _educationModule.GetCurrentStep();
+            var message = new UpdateUIMessage
             {
-                instruction = _currentInstruction,
-                stepIndex = _currentStepIndex,
+                instruction = step != null ? step.instruction : string.Empty,
+                stepId = step?.stepId,
+                stepIndex = _educationModule.CurrentStepIndex,
                 input = step != null ? step.input : default,
                 hint = step != null ? step.hint : null,
                 buttonLabel = step != null ? step.buttonLabel : null,
-                intention = step != null ? step.CreateIntention() : default,
+                targetId = step != null ? step.highlightTargetId : null,
                 removedTargetIds = _workContext.GetRemovedTargetIds()
-            });
+            };
+
+            if (target == null)
+            {
+                NetworkServer.SendToAll(message);
+            }
+            else
+            {
+                target.Send(message);
+            }
         }
 
         private void OnWorkContextStateChanged()

@@ -7,8 +7,9 @@ using SkillForge.VR;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
-using UnityEngine.XR.Interaction.Toolkit.Inputs;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 using UnityEngine.InputSystem.Controls;
 
@@ -27,19 +28,21 @@ namespace SkillForge.Demo
         }
 
         [SerializeField] private TargetView[] _targets;
-        [SerializeField] private Transform _boardMount;
         [SerializeField] private ToolInteractionHandler _handTool;
+        [SerializeField] private XRSocketInteractor _scannerDock;
+        [SerializeField] private InteractableObject _scannerPort;
         [SerializeField] private Material _outlineMaterial;
+        [SerializeField] private Button _stepButton;
+        [SerializeField] private Text _stepButtonLabel;
+        [SerializeField] private Text _title;
+        [SerializeField] private Text _hint;
+        [SerializeField] private BrakeRepairRoute _brakeRoute;
 
         public event Action<UpdateUIMessage> StepUpdated;
         public event Action<GameNetworkMessage> GameMessageReceived;
 
         private UpdateUIMessage _step;
         private bool _toolIntentionSent;
-        private Button _stepButton;
-        private Text _stepButtonLabel;
-        private Text _title;
-        private Text _hint;
         private Transform _arrow;
         private Text _arrowLabel;
         private XRGrabInteractable _handGrab;
@@ -51,7 +54,11 @@ namespace SkillForge.Demo
         {
             _outline = new TargetOutline(_outlineMaterial);
             if (_handTool != null) _handGrab = _handTool.GetComponent<XRGrabInteractable>();
-            BuildBoard();
+            _scannerDock.socketActive = false;
+            _scannerDock.hoverEntered.AddListener(OnScannerDockHovered);
+            _scannerDock.selectEntered.AddListener(OnScannerDocked);
+            if (_brakeRoute != null) _brakeRoute.Confirmed += ConfirmBrakeRoute;
+            _stepButton.onClick.AddListener(OnStepButtonClicked);
             CreatePointer();
             _arrow.gameObject.SetActive(false);
             NetworkClient.RegisterHandler<UpdateUIMessage>(OnStep);
@@ -61,7 +68,15 @@ namespace SkillForge.Demo
 
         private void OnDestroy()
         {
-            _outline?.Clear();
+            if (_brakeRoute != null) _brakeRoute.Confirmed -= ConfirmBrakeRoute;
+            if (_stepButton != null) _stepButton.onClick.RemoveListener(OnStepButtonClicked);
+            if (_scannerDock != null)
+            {
+                _scannerDock.hoverEntered.RemoveListener(OnScannerDockHovered);
+                _scannerDock.selectEntered.RemoveListener(OnScannerDocked);
+            }
+
+            _outline?.Dispose();
             NetworkClient.UnregisterHandler<UpdateUIMessage>();
             NetworkClient.UnregisterHandler<GameNetworkMessage>();
 
@@ -73,15 +88,10 @@ namespace SkillForge.Demo
 
 private void Update()
 {
-    if (CanPerform(StepInput.Shortcut) && TriggerPressed())
+    if (CanPerform(StepInput.Shortcut) && TriggerPressed() &&
+        (_brakeRoute == null || _brakeRoute.AllowsShortcut(Camera.main)))
     {
-        NetworkMessageSender.SendIntention(_step.intention);
-    }
-
-    if (_handTool != null && !_toolIntentionSent &&
-        XRInputModalityManager.currentInputMode.Value == XRInputModalityManager.InputMode.TrackedHand)
-    {
-        TryUseTool(_handTool);
+        NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.Shortcut);
     }
 
     PointAtCurrentStep();
@@ -229,18 +239,22 @@ private Transform GetPointTarget(out string label)
         return _stepButton.transform;
     }
 
-    if (_step.input == StepInput.HeldTool && _handGrab != null)
+    if (_brakeRoute != null)
     {
-        if (!_handGrab.isSelected)
+        var routeTarget = _brakeRoute.GetGuideTarget(out var routeLabel);
+        if (routeTarget != null)
         {
-            label = "Диагностический сканер\nВозьмите его";
-            return _handTool.transform;
+            label = routeLabel;
+            return routeTarget;
         }
-
-        label = "Поднесите сканер к разъёму";
     }
 
-    return GetGuide(_step.intention.targetObject);
+    if (IsScannerStep())
+    {
+        label = "Зона подключения сканера";
+    }
+
+    return GetGuide(_step.targetId);
 }
 
         private Transform GetGuide(string targetId)
@@ -259,7 +273,8 @@ private Transform GetPointTarget(out string label)
             _step = message;
             _toolIntentionSent = false;
             _pointTarget = null;
-            var hasStep = !string.IsNullOrEmpty(message.intention.action);
+            _scannerDock.socketActive = IsScannerStep() || _scannerDock.hasSelection;
+            var hasStep = !string.IsNullOrEmpty(message.instruction);
             var hasButton = hasStep && message.input == StepInput.TabletButton;
             _stepButton.gameObject.SetActive(hasButton);
             _stepButtonLabel.text = message.buttonLabel;
@@ -271,6 +286,7 @@ private Transform GetPointTarget(out string label)
             }
 
             ApplyVisuals(message.removedTargetIds);
+            _brakeRoute?.SetStep(message.stepId);
             PointAtCurrentStep();
             StepUpdated?.Invoke(message);
         }
@@ -284,6 +300,8 @@ private Transform GetPointTarget(out string label)
             else if ((message.type == "session_state" && message.payload == "0") || message.type == "report")
             {
                 _step = default;
+                _brakeRoute?.SetStep(null);
+                _scannerDock.socketActive = _scannerDock.hasSelection;
                 _pointTarget = null;
                 _outline.Clear();
                 _stepButton.gameObject.SetActive(false);
@@ -298,21 +316,39 @@ private Transform GetPointTarget(out string label)
             GameMessageReceived?.Invoke(message);
         }
 
-        public void TryUseTool(ToolInteractionHandler tool)
+        private bool IsScannerStep()
         {
-            if (CanPerform(StepInput.HeldTool) && tool.TryInteract(out var intention) &&
-                intention.targetObject == _step.intention.targetObject)
+            return CanPerform(StepInput.HeldTool) && _step.targetId == _scannerPort.GetTargetObjectId();
+        }
+
+        private void OnScannerDockHovered(HoverEnterEventArgs args)
+        {
+            if (!IsScannerStep() || args.interactableObject != _handGrab ||
+                !_handGrab.isSelected || _scannerDock.hasSelection)
             {
-                intention.intentType = _step.intention.intentType;
-                intention.action = _step.intention.action;
-                NetworkMessageSender.SendIntention(intention);
-                _toolIntentionSent = true;
+                return;
             }
+
+            var manager = _scannerDock.interactionManager;
+            manager.SelectExit(_handGrab.interactorsSelecting[0], _handGrab);
+            manager.SelectEnter((IXRSelectInteractor)_scannerDock, _handGrab);
+        }
+
+        private void OnScannerDocked(SelectEnterEventArgs args)
+        {
+            if (!IsScannerStep() || args.interactableObject != _handGrab || _toolIntentionSent)
+            {
+                return;
+            }
+
+            _toolIntentionSent = true;
+            _handGrab.interactionLayers = _scannerDock.interactionLayers;
+            NetworkMessageSender.SendIntention(_handTool.CreateIntention(_scannerPort));
         }
 
         private bool CanPerform(StepInput input)
         {
-            return _step.input == input && !string.IsNullOrEmpty(_step.intention.action) &&
+            return _step.input == input && !string.IsNullOrEmpty(_step.instruction) &&
                    NetworkClient.isConnected;
         }
 
@@ -328,50 +364,19 @@ private Transform GetPointTarget(out string label)
             }
         }
 
-        private void BuildBoard()
+        private void ConfirmBrakeRoute()
         {
-            var canvasObject = new GameObject("TaskBoard");
-            canvasObject.transform.SetParent(_boardMount, false);
-            var canvas = canvasObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvasObject.AddComponent<TrackedDeviceGraphicRaycaster>();
-            var rect = canvas.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(900f, 420f);
-
-            var panel = new GameObject("Panel");
-            panel.transform.SetParent(canvasObject.transform, false);
-            var panelRect = panel.AddComponent<RectTransform>();
-            panelRect.anchorMin = Vector2.zero;
-            panelRect.anchorMax = Vector2.one;
-            panelRect.offsetMin = Vector2.zero;
-            panelRect.offsetMax = Vector2.zero;
-            var image = panel.AddComponent<Image>();
-            image.color = new Color(0.08f, 0.1f, 0.12f, 0.92f);
-            image.raycastTarget = false;
-
-            _title = CreateText(panel.transform, "Title", new Vector2(0f, 40f), 40);
-            _hint = CreateText(panel.transform, "Hint", new Vector2(0f, -120f), 26);
-            _hint.color = new Color(0.95f, 0.78f, 0.35f);
-
-            var buttonObject = new GameObject("StepButton");
-            buttonObject.transform.SetParent(panel.transform, false);
-            var buttonRect = buttonObject.AddComponent<RectTransform>();
-            buttonRect.sizeDelta = new Vector2(460f, 78f);
-            buttonRect.anchoredPosition = new Vector2(0f, -40f);
-            var buttonImage = buttonObject.AddComponent<Image>();
-            buttonImage.color = new Color(0.16f, 0.34f, 0.48f);
-            _stepButton = buttonObject.AddComponent<Button>();
-            _stepButton.targetGraphic = buttonImage;
-            _stepButton.onClick.AddListener(OnStepButtonClicked);
-            _stepButtonLabel = CreateText(buttonObject.transform, "Label", Vector2.zero, 32);
-            buttonObject.SetActive(false);
+            if (CanPerform(StepInput.Shortcut))
+            {
+                NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.Shortcut);
+            }
         }
 
         private void OnStepButtonClicked()
         {
             if (CanPerform(StepInput.TabletButton))
             {
-                NetworkMessageSender.SendIntention(_step.intention);
+                NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.TabletButton);
             }
         }
 

@@ -34,6 +34,7 @@ namespace SkillForge.Networking
             base.OnStartServer();
 
             NetworkServer.RegisterHandler<IntentionMessage>(OnServerReceiveIntention);
+            NetworkServer.RegisterHandler<StepConfirmMessage>(OnServerReceiveStepConfirm);
             NetworkServer.RegisterHandler<EndSessionMessage>(OnServerReceiveEndSession);
         }
 
@@ -54,6 +55,7 @@ namespace SkillForge.Networking
             if (_gameManager != null && _gameManager.IsSessionActive)
             {
                 conn.Send(new GameNetworkMessage { type = "session_state", payload = "1" });
+                _gameManager.SendCurrentStep(conn);
             }
 
             Debug.Log($"[CustomNetworkManager] Player {playerId} connected.");
@@ -106,6 +108,13 @@ namespace SkillForge.Networking
 
             msg.intention.playerId = conn.connectionId;
             _gameManager.ProcessIntention(conn, msg.intention);
+        }
+
+        private void OnServerReceiveStepConfirm(NetworkConnectionToClient conn, StepConfirmMessage msg)
+        {
+            if (_gameManager == null) return;
+
+            _gameManager.ProcessStepConfirm(conn, msg.stepIndex, msg.input);
         }
 
         private void OnServerReceiveEndSession(NetworkConnectionToClient conn, EndSessionMessage msg)

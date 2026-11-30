@@ -63,6 +63,7 @@ namespace SkillForge.UI
             _playerCountDropdown.ClearOptions();
             _playerCountDropdown.AddOptions(new List<string> { "1 участник", "2 участника" });
             GameManager.OnReportGenerated += OnReportGenerated;
+            GameManager.OnReportSaveFailed += AddLog;
             AddLog("Параметры занятия загружены.");
             RefreshOperatorPanel();
         }
@@ -70,6 +71,7 @@ namespace SkillForge.UI
         private void OnDestroy()
         {
             GameManager.OnReportGenerated -= OnReportGenerated;
+            GameManager.OnReportSaveFailed -= AddLog;
         }
 
         private void Update()
@@ -101,6 +103,7 @@ namespace SkillForge.UI
 
             if (!NetworkServer.active)
             {
+                _networkManager.maxConnections = _playerCountDropdown.value + 1;
                 _networkManager.StartHost();
             }
 
