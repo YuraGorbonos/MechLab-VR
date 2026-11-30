@@ -88,7 +88,8 @@ namespace SkillForge.Demo
 
 private void Update()
 {
-    if (CanPerform(StepInput.Shortcut) && _brakeRoute?.HandlesShortcut != true && TriggerPressed())
+    if (CanPerform(StepInput.Shortcut) && TriggerPressed() &&
+        (_brakeRoute == null || _brakeRoute.AllowsShortcut(Camera.main)))
     {
         NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.Shortcut);
     }
@@ -238,11 +239,14 @@ private Transform GetPointTarget(out string label)
         return _stepButton.transform;
     }
 
-    var wrenchTarget = _brakeRoute?.WrenchTarget;
-    if (wrenchTarget != null)
+    if (_brakeRoute != null)
     {
-        label = "Возьмите ключ";
-        return wrenchTarget;
+        var routeTarget = _brakeRoute.GetGuideTarget(out var routeLabel);
+        if (routeTarget != null)
+        {
+            label = routeLabel;
+            return routeTarget;
+        }
     }
 
     if (IsScannerStep())
@@ -267,7 +271,6 @@ private Transform GetPointTarget(out string label)
         private void OnStep(UpdateUIMessage message)
         {
             _step = message;
-            _brakeRoute?.SetStep(message.stepId);
             _toolIntentionSent = false;
             _pointTarget = null;
             _scannerDock.socketActive = IsScannerStep() || _scannerDock.hasSelection;
@@ -283,6 +286,7 @@ private Transform GetPointTarget(out string label)
             }
 
             ApplyVisuals(message.removedTargetIds);
+            _brakeRoute?.SetStep(message.stepId);
             PointAtCurrentStep();
             StepUpdated?.Invoke(message);
         }
