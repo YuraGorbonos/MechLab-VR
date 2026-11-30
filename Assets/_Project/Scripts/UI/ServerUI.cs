@@ -101,6 +101,7 @@ namespace SkillForge.UI
 
             if (!NetworkServer.active)
             {
+                _networkManager.maxConnections = _playerCountDropdown.value + 1;
                 _networkManager.StartHost();
             }
 
