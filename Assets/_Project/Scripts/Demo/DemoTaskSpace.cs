@@ -36,6 +36,7 @@ namespace SkillForge.Demo
         [SerializeField] private Text _stepButtonLabel;
         [SerializeField] private Text _title;
         [SerializeField] private Text _hint;
+        [SerializeField] private BrakeRepairRoute _brakeRoute;
 
         public event Action<UpdateUIMessage> StepUpdated;
         public event Action<GameNetworkMessage> GameMessageReceived;
@@ -56,6 +57,7 @@ namespace SkillForge.Demo
             _scannerDock.socketActive = false;
             _scannerDock.hoverEntered.AddListener(OnScannerDockHovered);
             _scannerDock.selectEntered.AddListener(OnScannerDocked);
+            if (_brakeRoute != null) _brakeRoute.Confirmed += ConfirmBrakeRoute;
             _stepButton.onClick.AddListener(OnStepButtonClicked);
             CreatePointer();
             _arrow.gameObject.SetActive(false);
@@ -66,6 +68,7 @@ namespace SkillForge.Demo
 
         private void OnDestroy()
         {
+            if (_brakeRoute != null) _brakeRoute.Confirmed -= ConfirmBrakeRoute;
             if (_stepButton != null) _stepButton.onClick.RemoveListener(OnStepButtonClicked);
             if (_scannerDock != null)
             {
@@ -85,7 +88,7 @@ namespace SkillForge.Demo
 
 private void Update()
 {
-    if (CanPerform(StepInput.Shortcut) && TriggerPressed())
+    if (CanPerform(StepInput.Shortcut) && _brakeRoute?.HandlesShortcut != true && TriggerPressed())
     {
         NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.Shortcut);
     }
@@ -235,6 +238,13 @@ private Transform GetPointTarget(out string label)
         return _stepButton.transform;
     }
 
+    var wrenchTarget = _brakeRoute?.WrenchTarget;
+    if (wrenchTarget != null)
+    {
+        label = "Возьмите ключ";
+        return wrenchTarget;
+    }
+
     if (IsScannerStep())
     {
         label = "Зона подключения сканера";
@@ -257,6 +267,7 @@ private Transform GetPointTarget(out string label)
         private void OnStep(UpdateUIMessage message)
         {
             _step = message;
+            _brakeRoute?.SetStep(message.stepId);
             _toolIntentionSent = false;
             _pointTarget = null;
             _scannerDock.socketActive = IsScannerStep() || _scannerDock.hasSelection;
@@ -285,6 +296,7 @@ private Transform GetPointTarget(out string label)
             else if ((message.type == "session_state" && message.payload == "0") || message.type == "report")
             {
                 _step = default;
+                _brakeRoute?.SetStep(null);
                 _scannerDock.socketActive = _scannerDock.hasSelection;
                 _pointTarget = null;
                 _outline.Clear();
@@ -345,6 +357,14 @@ private Transform GetPointTarget(out string label)
                 {
                     visual.SetActive(visible);
                 }
+            }
+        }
+
+        private void ConfirmBrakeRoute()
+        {
+            if (CanPerform(StepInput.Shortcut))
+            {
+                NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.Shortcut);
             }
         }
 

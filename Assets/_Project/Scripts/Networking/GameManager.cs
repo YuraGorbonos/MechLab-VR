@@ -254,6 +254,7 @@ namespace SkillForge.Networking
             var message = new UpdateUIMessage
             {
                 instruction = step != null ? step.instruction : string.Empty,
+                stepId = step?.stepId,
                 stepIndex = _educationModule.CurrentStepIndex,
                 input = step != null ? step.input : default,
                 hint = step != null ? step.hint : null,
