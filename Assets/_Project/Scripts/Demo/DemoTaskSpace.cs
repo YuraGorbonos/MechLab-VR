@@ -61,7 +61,7 @@ namespace SkillForge.Demo
 
         private void OnDestroy()
         {
-            _outline?.Clear();
+            _outline?.Dispose();
             NetworkClient.UnregisterHandler<UpdateUIMessage>();
             NetworkClient.UnregisterHandler<GameNetworkMessage>();
 

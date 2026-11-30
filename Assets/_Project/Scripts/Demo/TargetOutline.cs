@@ -5,7 +5,7 @@ namespace SkillForge.Demo
 {
     // Inverted hull: an extra material slot makes a single-submesh renderer draw once more with the outline shader.
     // While outlined, a MeshFilter shows a copy whose UV3 holds welded normals, so the hull does not split at hard edges.
-    public class TargetOutline
+    public class TargetOutline : System.IDisposable
     {
         private const int SmoothNormalChannel = 3;
         private const float MaxCornerScale = 3f;
@@ -74,6 +74,20 @@ namespace SkillForge.Demo
 
             _outlined.Clear();
             _swapped.Clear();
+        }
+
+        public void Dispose()
+        {
+            Clear();
+            foreach (var copy in _smoothCopies.Values)
+            {
+                if (copy != null)
+                {
+                    Object.Destroy(copy);
+                }
+            }
+
+            _smoothCopies.Clear();
         }
 
         private Mesh GetSmoothCopy(Mesh source)
