@@ -164,8 +164,6 @@ namespace SkillForge.Networking
             _workContext.ApplyAction(intent);
             _educationModule.OnActionLogged(intent, true, null);
 
-            _carStateJson = _workContext.SerializeState();
-
             _educationModule.MarkCurrentStepCompleted();
             _educationModule.AdvanceStep();
             SendCurrentStep();
