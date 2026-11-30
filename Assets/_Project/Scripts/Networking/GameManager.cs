@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Mirror;
 using SkillForge.Core;
 using SkillForge.Education;
@@ -24,6 +25,8 @@ namespace SkillForge.Networking
         public static event Action<string> OnErrorReceived;
 
         public static event Action<string> OnReportGenerated;
+
+        public static event Action<string> OnReportSaveFailed;
 
         [Inject]
         private IEducationModule _educationModule;
@@ -208,7 +211,18 @@ namespace SkillForge.Networking
             _isSessionActive = false;
             SendSessionState(false);
             var report = _educationModule.GenerateReport();
-            var filePath = _reportGenerator.Generate(report);
+            string filePath;
+            try
+            {
+                filePath = _reportGenerator.Generate(report);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogException(error);
+                OnReportSaveFailed?.Invoke("Не удалось сохранить отчёт занятия.");
+                return;
+            }
+
             Debug.Log($"[GameManager] Session ended. Score: {report.score:F1}% | Grade: {report.grade}");
             SendReport(filePath);
         }
