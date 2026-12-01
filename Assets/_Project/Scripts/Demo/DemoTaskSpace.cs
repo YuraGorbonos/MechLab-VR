@@ -48,6 +48,7 @@ namespace SkillForge.Demo
         private XRGrabInteractable _handGrab;
         private TargetOutline _outline;
         private Transform _pointTarget;
+        private Transform _outlineTarget;
         private Renderer[] _pointRenderers = Array.Empty<Renderer>();
 
         private void Start()
@@ -188,11 +189,19 @@ private void PointAtCurrentStep()
         return;
     }
 
+    var outlineTarget = IsScannerStep() ? GetGuide(_step.targetId) : target;
+    if (outlineTarget != _outlineTarget)
+    {
+        _outlineTarget = outlineTarget;
+        _outline.Show(outlineTarget != null
+            ? outlineTarget.GetComponentsInChildren<Renderer>(false)
+            : Array.Empty<Renderer>());
+    }
+
     if (target != _pointTarget)
     {
         _pointTarget = target;
         _pointRenderers = target.GetComponentsInChildren<Renderer>(false);
-        _outline.Show(_pointRenderers);
         _arrowLabel.text = label;
         // The tablet already shows the instruction next to its button.
         _arrowLabel.transform.parent.gameObject.SetActive(_step.input != StepInput.TabletButton);
@@ -251,6 +260,12 @@ private Transform GetPointTarget(out string label)
 
     if (IsScannerStep())
     {
+        if (!_handGrab.isSelected)
+        {
+            label = "Возьмите сканер";
+            return _handTool.transform;
+        }
+
         label = "Зона подключения сканера";
     }
 
@@ -273,6 +288,8 @@ private Transform GetPointTarget(out string label)
             _step = message;
             _toolIntentionSent = false;
             _pointTarget = null;
+            _outlineTarget = null;
+            _outline.Clear();
             _scannerDock.socketActive = IsScannerStep() || _scannerDock.hasSelection;
             var hasStep = !string.IsNullOrEmpty(message.instruction);
             var hasButton = hasStep && message.input == StepInput.TabletButton;
@@ -303,6 +320,7 @@ private Transform GetPointTarget(out string label)
                 _brakeRoute?.SetStep(null);
                 _scannerDock.socketActive = _scannerDock.hasSelection;
                 _pointTarget = null;
+                _outlineTarget = null;
                 _outline.Clear();
                 _stepButton.gameObject.SetActive(false);
                 _arrow.gameObject.SetActive(false);
