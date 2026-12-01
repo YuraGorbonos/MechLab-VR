@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/ClientScene.unity
     guid: aff661a6c9600d84ca141f7f4122381a
+  - enabled: 1
+    path: Assets/_Project/Scenes/ResultsScene.unity
+    guid: bcc91837ce1dcbc4c8fba2b6698d4662
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: bfa1182bd221b4ca89619141f66f1260, type: 2}
     Unity.XR.WindowsMR.Settings: {fileID: 11400000, guid: dc5a169419fa04987b057f65238cf3ba, type: 2}

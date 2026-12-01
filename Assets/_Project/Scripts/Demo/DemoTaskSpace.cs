@@ -38,11 +38,13 @@ namespace SkillForge.Demo
         [SerializeField] private Text _hint;
         [SerializeField] private BrakeRepairRoute _brakeRoute;
 
+        public event Action FinishRequested;
         public event Action<UpdateUIMessage> StepUpdated;
         public event Action<GameNetworkMessage> GameMessageReceived;
 
         private UpdateUIMessage _step;
         private bool _toolIntentionSent;
+        private bool _canFinish;
         private Transform _arrow;
         private Text _arrowLabel;
         private XRGrabInteractable _handGrab;
@@ -204,7 +206,7 @@ private void PointAtCurrentStep()
         _pointRenderers = target.GetComponentsInChildren<Renderer>(false);
         _arrowLabel.text = label;
         // The tablet already shows the instruction next to its button.
-        _arrowLabel.transform.parent.gameObject.SetActive(_step.input != StepInput.TabletButton);
+        _arrowLabel.transform.parent.gameObject.SetActive(!_canFinish && _step.input != StepInput.TabletButton);
     }
 
     var aim = target.position;
@@ -221,7 +223,7 @@ private void PointAtCurrentStep()
 
     // Hang the arrow on the player's side of the target so the car body does not hide it.
     // Above the tablet button instead, so the arrow does not cover the tablet text.
-    var onTablet = _step.input == StepInput.TabletButton;
+    var onTablet = _canFinish || _step.input == StepInput.TabletButton;
     var toPlayer = Vector3.zero;
     var camera = Camera.main;
     if (camera != null)
@@ -243,7 +245,7 @@ private void PointAtCurrentStep()
 private Transform GetPointTarget(out string label)
 {
     label = _step.instruction;
-    if (_step.input == StepInput.TabletButton)
+    if (_canFinish || _step.input == StepInput.TabletButton)
     {
         return _stepButton.transform;
     }
@@ -286,6 +288,7 @@ private Transform GetPointTarget(out string label)
         private void OnStep(UpdateUIMessage message)
         {
             _step = message;
+            _canFinish = false;
             _toolIntentionSent = false;
             _pointTarget = null;
             _outlineTarget = null;
@@ -322,10 +325,19 @@ private Transform GetPointTarget(out string label)
                 _pointTarget = null;
                 _outlineTarget = null;
                 _outline.Clear();
-                _stepButton.gameObject.SetActive(false);
-                _arrow.gameObject.SetActive(false);
+                _canFinish = FinishRequested != null;
+                _stepButton.gameObject.SetActive(_canFinish);
+                if (_canFinish)
+                {
+                    _stepButtonLabel.text = "Завершить сценарий";
+                }
+                _arrow.gameObject.SetActive(_canFinish);
                 SetTitle("Смена завершена.");
-                if (message.type == "report")
+                if (_canFinish)
+                {
+                    SetHint("Вернитесь к планшету и завершите сценарий.");
+                }
+                else if (message.type == "report")
                 {
                     SetHint("Отчёт сохранён: " + System.IO.Path.GetFileName(message.payload));
                 }
@@ -392,7 +404,11 @@ private Transform GetPointTarget(out string label)
 
         private void OnStepButtonClicked()
         {
-            if (CanPerform(StepInput.TabletButton))
+            if (_canFinish)
+            {
+                FinishRequested?.Invoke();
+            }
+            else if (CanPerform(StepInput.TabletButton))
             {
                 NetworkMessageSender.SendStepConfirm(_step.stepIndex, StepInput.TabletButton);
             }

@@ -5,14 +5,17 @@ using System.Linq;
 using kcp2k;
 using Mirror;
 using SkillForge.Core;
+using SkillForge.Demo;
 using SkillForge.Education;
 using SkillForge.Networking;
 using TMPro;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit;
 using Zenject;
 
 namespace SkillForge.UI
@@ -20,6 +23,7 @@ namespace SkillForge.UI
     public class ServerUI : MonoBehaviour
     {
         private const string ClientSceneName = "ClientScene";
+        private const string ResultsSceneName = "ResultsScene";
         private const int VisibleLogLines = 8;
 
         [SerializeField] private Button _startServerButton;
@@ -90,7 +94,8 @@ namespace SkillForge.UI
 
         public void OnStartServerClicked()
         {
-            if (_isLoadingClient || _isStopping || IsGarageLoaded() || _scenarios.Length == 0)
+            if (_isLoadingClient || _isStopping || IsGarageLoaded() ||
+                SceneManager.GetSceneByName(ResultsSceneName).isLoaded || _scenarios.Length == 0)
             {
                 return;
             }
@@ -144,8 +149,70 @@ namespace SkillForge.UI
                 yield break;
             }
 
+            var tablet = clientScene.GetRootGameObjects()
+                .Select(root => root.GetComponentInChildren<DemoTaskSpace>())
+                .FirstOrDefault(view => view != null);
+            if (tablet != null)
+            {
+                tablet.FinishRequested += OpenResults;
+            }
+
             AddLog("Гараж открыт.");
             OnStartSessionClicked();
+        }
+
+        private void OpenResults()
+        {
+            var garage = SceneManager.GetSceneByName(ClientSceneName);
+            var report = _gameManager.LatestReport;
+            if (_isLoadingClient || _isStopping || !garage.isLoaded || report == null)
+            {
+                return;
+            }
+
+            StartCoroutine(LoadResults(garage, report));
+        }
+
+        private IEnumerator LoadResults(Scene garage, SessionReport report)
+        {
+            var roots = garage.GetRootGameObjects();
+            var rig = roots.Select(root => root.GetComponentInChildren<XROrigin>())
+                .FirstOrDefault(origin => origin != null);
+            if (rig == null || rig.Camera == null || !Application.CanStreamedLevelBeLoaded(ResultsSceneName))
+            {
+                AddLog("Не удалось открыть сцену результатов.");
+                yield break;
+            }
+
+            _isLoadingClient = true;
+            HideOperatorPanel();
+            yield return SceneManager.LoadSceneAsync(ResultsSceneName, LoadSceneMode.Additive);
+
+            var results = SceneManager.GetSceneByName(ResultsSceneName);
+            var view = results.GetRootGameObjects()
+                .Select(root => root.GetComponentInChildren<SessionResultsView>())
+                .FirstOrDefault(screen => screen != null);
+            if (view == null)
+            {
+                yield return SceneManager.UnloadSceneAsync(results);
+                _isLoadingClient = false;
+                AddLog("Экран результатов отсутствует.");
+                yield break;
+            }
+
+            foreach (var root in roots)
+            {
+                if (root == rig.transform.root.gameObject || root.GetComponent<EventSystem>() != null ||
+                    root.GetComponent<XRInteractionManager>() != null)
+                {
+                    SceneManager.MoveGameObjectToScene(root, results);
+                }
+            }
+
+            SceneManager.SetActiveScene(results);
+            view.Show(report, rig.Camera.transform, rig.transform.position.y, OnStopServerClicked);
+            yield return SceneManager.UnloadSceneAsync(garage);
+            _isLoadingClient = false;
         }
 
         public void OnStopServerClicked()
@@ -176,6 +243,13 @@ namespace SkillForge.UI
             if (clientScene.isLoaded)
             {
                 yield return SceneManager.UnloadSceneAsync(clientScene);
+            }
+
+            var results = SceneManager.GetSceneByName(ResultsSceneName);
+            if (results.isLoaded)
+            {
+                SceneManager.SetActiveScene(gameObject.scene);
+                yield return SceneManager.UnloadSceneAsync(results);
             }
 
             _serverEventSystem.enabled = true;

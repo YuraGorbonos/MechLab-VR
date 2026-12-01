@@ -17,6 +17,8 @@ namespace SkillForge.Networking
         public string CurrentInstruction => _educationModule.GetCurrentStep()?.instruction ?? string.Empty;
 
         public bool IsSessionActive => _isSessionActive;
+        public SessionReport LatestReport { get; private set; }
+
 
         public static event Action<bool> OnActiveSessionChanged;
 
@@ -83,6 +85,7 @@ namespace SkillForge.Networking
             }
 
             _sessionEnded = false;
+            LatestReport = null;
             _workContext.ResetState();
 
             var scenarioConfig = new ScenarioConfig
@@ -199,8 +202,8 @@ namespace SkillForge.Networking
 
             _sessionEnded = true;
             _isSessionActive = false;
+            var report = LatestReport = _educationModule.GenerateReport();
             SendSessionState(false);
-            var report = _educationModule.GenerateReport();
             string filePath;
             try
             {
