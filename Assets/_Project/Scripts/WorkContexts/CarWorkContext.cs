@@ -150,11 +150,6 @@ namespace SkillForge.WorkContexts
             }
         }
 
-        public CarState GetState()
-        {
-            return _state;
-        }
-
         public void ResetState()
         {
             _state = new CarState

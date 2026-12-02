@@ -4,7 +4,6 @@ using Mirror;
 using SkillForge.Core;
 using SkillForge.Education;
 using SkillForge.UI;
-using SkillForge.WorkContexts;
 using UnityEngine;
 using Zenject;
 
@@ -22,8 +21,6 @@ namespace SkillForge.Networking
 
         public static event Action<bool> OnActiveSessionChanged;
 
-        public event Action<CarState> OnCarStateChanged;
-
         public static event Action<string> OnErrorReceived;
 
         public static event Action<string> OnReportGenerated;
@@ -38,9 +35,6 @@ namespace SkillForge.Networking
 
         [Inject]
         private IValidationService _validationService;
-
-        [Inject]
-        private IPlayerManager _playerManager;
 
         [Inject]
         private IHighlightService _highlightService;
@@ -187,11 +181,6 @@ namespace SkillForge.Networking
             EndSession();
         }
 
-        public CarState GetCarState()
-        {
-            return ((CarWorkContext)_workContext).GetState();
-        }
-
         [Server]
         private void EndSession()
         {
@@ -290,7 +279,6 @@ namespace SkillForge.Networking
             {
                 _workContext.DeserializeState(newValue);
             }
-            OnCarStateChanged?.Invoke(((CarWorkContext)_workContext).GetState());
         }
     }
 }

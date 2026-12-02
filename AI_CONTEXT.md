@@ -11,7 +11,6 @@
 - `SkillForge.Education` – обучение/экзамен (TrainingSystem, ExamSystem – в будущем).
 - `SkillForge.Scenarios` – данные сценариев (ScriptableObject: ScenarioData, ScenarioStepData, StepCondition).
 - `SkillForge.WorkContexts` – реализации IWorkContext для предметных областей (CarWorkContext).
-- `SkillForge.Players` – управление игроками (PlayerManager).
 - `SkillForge.Validation` – валидация намерений (ValidationService).
 - `SkillForge.Highlight` – серверная логика подсветки (HighlightService).
 - `SkillForge.UI` – клиентские View (TabletUI, ServerUI, SessionEndScreen).
@@ -69,14 +68,6 @@ public interface IWorkContext
 public interface IValidationService
 {
     ValidationResult Validate(Intention intent, ScenarioStep currentStep, IWorkContext workContext);
-}
-
-// IPlayerManager – управление игроками и занятостью объектов
-public interface IPlayerManager
-{
-    bool TryAcquireObject(int playerId, string objectId);
-    void ReleaseObject(int playerId, string objectId);
-    bool IsObjectFree(string objectId);
 }
 
 // IHighlightService – управление подсветкой (серверная часть)
