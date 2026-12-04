@@ -12,14 +12,14 @@
 - `ResultsScene` – итог занятия (`SessionResultsView`). XR-риг при переходе переносится в неё из гаража, гараж выгружается.
 
 ## Пространства имён SkillForge
-- `SkillForge.Core` – интерфейсы (`IEducationModule`, `IWorkContext`, `IValidationService`, `IReportGenerator`), модели (`Intention`, `SessionConfig`, `SessionReport`, `ScenarioData`, `ScenarioStep`, `ScenarioConfig`, `ValidationResult`, `PartState`), инсталлеры Zenject. Часть моделей объявлена в `SkillForge.Core` независимо от папки.
+- `SkillForge.Core` – интерфейсы (`IEducationModule`, `IWorkContext`, `IValidationService`, `IReportGenerator`), модели (`Intention`, `SessionConfig`, `SessionReport`, `ScenarioData`, `ScenarioStep`, `ScenarioConfig`, `ValidationResult`, `PartState`), `Grading` (формула балла и пороги оценки), инсталлеры Zenject. Часть моделей объявлена в `SkillForge.Core` независимо от папки.
 - `SkillForge.Education` – `TrainingSystem`, `ReportGenerator`, `ScenarioProvider`.
 - `SkillForge.WorkContexts` – `CarWorkContext`.
 - `SkillForge.Validation` – `ValidationService`.
 - `SkillForge.Networking` – `CustomNetworkManager`, `GameManager`, `NetworkMessageSender`, `GameNetworkMessage`.
-- `SkillForge.UI` – `ServerUI`, `SessionResultsView`. `DebugClientUI` и `SessionEndScreen` лежат на выключенном объекте `UI` в `ClientScene`.
+- `SkillForge.UI` – `ServerUI` (панель оператора), `SessionScenes` (загрузка гаража и сцены результатов, перенос XR-рига), `SessionResultsView`. `DebugClientUI` и `SessionEndScreen` лежат на выключенном объекте `UI` в `ClientScene`.
 - `SkillForge.VR` – `PlayerController`, `ToolInteractionHandler`, `InteractableObject`.
-- `SkillForge.Demo` – `DemoTaskSpace` (планшет, указатель, обводка, приём сообщений сервера), `BrakeRepairRoute` (ключ, колодки, суппорт), `TargetOutline`, `DemoComfortVignette`, `DemoWalker` (объект выключен).
+- `SkillForge.Demo` – `DemoTaskSpace` (планшет, приём сообщений сервера, выбор цели шага), `StepPointer` (стрелка, табличка и обводка цели), `BrakeRepairRoute` (ключ, колодки, суппорт), `TargetOutline`, `DemoComfortVignette`, `DemoWalker` (объект выключен).
 - `SkillForge.EditorTools` – `BrakeAssemblyImportFix`.
 
 ## Сетевое взаимодействие (Mirror)
@@ -30,17 +30,18 @@
   - `EndSessionMessage` – досрочное завершение.
 - Сервер → клиент:
   - `UpdateUIMessage` – текст, тип ввода, подсказка, `targetId` для указателя, список снятых деталей;
-  - `GameNetworkMessage` с `type` = `session_state`, `error` или `report`.
+  - `GameNetworkMessage` с `type` = `GameMessageType.SessionState`, `Error` или `Report`.
 - Серверные обработчики регистрирует `CustomNetworkManager.OnStartServer`, клиентские – `DemoTaskSpace.Start`. У каждого типа сообщения один клиентский обработчик.
 - Клиент отправляет сообщения только через `NetworkMessageSender`.
 
 ## Оценка
-- `score = 100 × доля выполненных шагов − 10 × число отклонённых действий`, не ниже 0.
-- Оценка: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, иначе F.
+- `Grading.Score`: `100 × доля выполненных шагов − 10 × число отклонённых действий`, не ниже 0.
+- `Grading.GradeFor`: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, иначе F. Те же пороги использует экран результатов и HTML-отчёт.
 - Отчёт: `Application.persistentDataPath/Reports/<yyyyMMdd_HHmmss>.html`.
 
 ## Паттерны и стиль кода
-- Внедрение зависимостей: **Zenject**. `ServerInstaller` в `ServerScene` связывает серверные сервисы. `ClientInstaller` в `ClientScene` сейчас ничего не внедряет: на клиенте нет `[Inject]`.
+- Тесты EditMode: `Assets/_Project/Tests/Editor` (сборка Assembly-CSharp-Editor) – `Grading`, `TrainingSystem`, `ValidationService`, `CarWorkContext`.
+- Внедрение зависимостей: **Zenject**. `ServerInstaller` в `ServerScene` связывает серверные сервисы. В `ClientScene` контекста Zenject нет: на клиенте нет `[Inject]`.
 - View получают данные сообщениями Mirror и не содержат логику шага.
 - Именование: **Microsoft C# Coding Conventions**:
   - Интерфейсы: `I` префикс (IEducationModule, IWorkContext).
@@ -76,7 +77,7 @@ public interface IWorkContext
 // IValidationService – проверка действия инструментом
 public interface IValidationService
 {
-    ValidationResult Validate(Intention intent, ScenarioStep currentStep, IWorkContext workContext);
+    ValidationResult Validate(Intention intent, ScenarioStep currentStep);
 }
 
 // IReportGenerator – сохраняет HTML-отчёт и возвращает путь к файлу

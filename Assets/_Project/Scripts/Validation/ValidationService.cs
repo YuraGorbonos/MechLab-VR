@@ -5,7 +5,7 @@ namespace SkillForge.Validation
 {
     public class ValidationService : IValidationService
     {
-        public ValidationResult Validate(Intention intent, ScenarioStep currentStep, IWorkContext workContext)
+        public ValidationResult Validate(Intention intent, ScenarioStep currentStep)
         {
             if (currentStep == null)
             {

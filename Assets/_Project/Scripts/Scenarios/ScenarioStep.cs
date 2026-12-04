@@ -17,7 +17,7 @@ namespace SkillForge.Core
         public string hint;
         public StepInput input;
         public string buttonLabel;
-        public string intentType = "use_tool";
+        public string intentType = Intention.UseTool;
         public string action;
         public string[] requiredToolIds;
         public string highlightTargetId;

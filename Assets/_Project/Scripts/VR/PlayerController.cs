@@ -5,8 +5,10 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace SkillForge.VR
 {
+    // Editor and development builds only: Space sends the intention of the tool held in the right hand.
     public class PlayerController : MonoBehaviour
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private XRDirectInteractor _rightInteractor;
 
         private void Start()
@@ -18,14 +20,14 @@ namespace SkillForge.VR
             }
         }
 
-private void Update()
-{
-    var keyboard = UnityEngine.InputSystem.Keyboard.current;
-    if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
-    {
-        OnTriggerPressed();
-    }
-}
+        private void Update()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            {
+                OnTriggerPressed();
+            }
+        }
 
         private void OnTriggerPressed()
         {
@@ -42,5 +44,6 @@ private void Update()
                 NetworkMessageSender.SendIntention(intent);
             }
         }
+#endif
     }
 }

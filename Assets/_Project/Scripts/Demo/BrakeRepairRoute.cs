@@ -25,10 +25,18 @@ namespace SkillForge.Demo
 
         public event Action Confirmed;
 
-        private bool IsBoltStep => _stepId == "loosen_bolts" || _stepId == "tighten_bolts";
-        private bool IsCaliperStep => _stepId == "remove_caliper" || _stepId == "install_caliper";
-        private bool IsRemovingPads => _stepId == "remove_brake_pads";
-        private bool IsInstallingPads => _stepId == "install_brake_pads";
+        // Must match stepId in the BrakePadReplacement step assets.
+        public const string LoosenBolts = "loosen_bolts";
+        public const string RemoveCaliper = "remove_caliper";
+        public const string RemoveBrakePads = "remove_brake_pads";
+        public const string InstallBrakePads = "install_brake_pads";
+        public const string InstallCaliper = "install_caliper";
+        public const string TightenBolts = "tighten_bolts";
+
+        private bool IsBoltStep => _stepId == LoosenBolts || _stepId == TightenBolts;
+        private bool IsCaliperStep => _stepId == RemoveCaliper || _stepId == InstallCaliper;
+        private bool IsRemovingPads => _stepId == RemoveBrakePads;
+        private bool IsInstallingPads => _stepId == InstallBrakePads;
 
         private string _stepId;
         private bool _confirmed;
@@ -161,7 +169,7 @@ namespace SkillForge.Demo
 
         private void OnOldPadsPlaced(SelectEnterEventArgs args)
         {
-            if (IsRemovingPads && args.interactableObject == _oldPads)
+            if (IsRemovingPads && ReferenceEquals(args.interactableObject, _oldPads))
             {
                 _oldPads.interactionLayers = _usedPadsTray.interactionLayers;
                 Confirm();
@@ -170,7 +178,7 @@ namespace SkillForge.Demo
 
         private void OnNewPadsPlaced(SelectEnterEventArgs args)
         {
-            if (IsInstallingPads && args.interactableObject == _newPads)
+            if (IsInstallingPads && ReferenceEquals(args.interactableObject, _newPads))
             {
                 _newPads.interactionLayers = _padMount.interactionLayers;
                 Confirm();

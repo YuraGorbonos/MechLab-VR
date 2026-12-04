@@ -11,6 +11,7 @@ namespace SkillForge.Core
         public float durationSeconds;
         public int totalSteps;
         public int completedSteps;
+        public int errorCount;
         public List<ActionLogEntry> actionLog;
         public List<StepResult> stepResults;
         public float score;

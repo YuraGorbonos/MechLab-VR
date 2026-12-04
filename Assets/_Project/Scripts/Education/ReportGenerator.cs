@@ -48,7 +48,7 @@ namespace SkillForge.Education
             sb.AppendLine($"<p><span>Режим:</span> {report.mode}</p>");
             sb.AppendLine($"<p><span>Длительность:</span> {TimeSpan.FromSeconds(report.durationSeconds):mm\\:ss}</p>");
             sb.AppendLine($"<p><span>Выполнено шагов:</span> {report.completedSteps} / {report.totalSteps}</p>");
-            var scoreColor = report.score >= 60 ? "green" : "red";
+            var scoreColor = report.score >= Grading.PassingScore ? "green" : "red";
             sb.AppendLine($"<p><span>Оценка:</span> <span style='color:{scoreColor};font-weight:bold'>{report.score:F1}%</span> ({report.grade})</p>");
             sb.AppendLine("</div>");
 

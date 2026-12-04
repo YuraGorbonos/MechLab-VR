@@ -1,4 +1,3 @@
-using SkillForge.Core;
 using SkillForge.Networking;
 using TMPro;
 using UnityEngine;
@@ -38,18 +37,6 @@ namespace SkillForge.UI
         private void OnDestroy()
         {
             GameManager.OnReportGenerated -= OnReportGenerated;
-        }
-
-        public void ShowReport(SessionReport report)
-        {
-            if (_reportText != null)
-            {
-                _reportText.text = $"Scenario: {report.scenarioId}\n" +
-                                   $"Score: {report.score:F1}%\n" +
-                                   $"Grade: {report.grade}\n" +
-                                   $"Steps: {report.completedSteps}/{report.totalSteps}\n" +
-                                   $"Duration: {report.durationSeconds:F0}s";
-            }
         }
 
         private void OnReportGenerated(string filePath)

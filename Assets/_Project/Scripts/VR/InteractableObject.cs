@@ -19,10 +19,5 @@ namespace SkillForge.VR
 
             return true;
         }
-
-        public string GetTargetObjectId()
-        {
-            return objectId;
-        }
     }
 }

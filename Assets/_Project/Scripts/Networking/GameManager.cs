@@ -17,11 +17,6 @@ namespace SkillForge.Networking
         public bool IsSessionActive => _isSessionActive;
         public SessionReport LatestReport { get; private set; }
 
-
-        public static event Action<bool> OnActiveSessionChanged;
-
-        public static event Action<string> OnErrorReceived;
-
         public static event Action<string> OnReportGenerated;
 
         public static event Action<string> OnReportSaveFailed;
@@ -46,14 +41,14 @@ namespace SkillForge.Networking
         private bool _sessionEnded;
 
         [Server]
-        public void StartSession(SessionConfig config)
+        public bool StartSession(SessionConfig config)
         {
             var scenario = _scenarioProvider != null ? _scenarioProvider.GetScenario(config.scenarioId) : null;
             if (scenario == null || scenario.steps == null || scenario.steps.Length == 0 ||
                 Array.Exists(scenario.steps, step => step == null || string.IsNullOrEmpty(step.action)))
             {
                 Debug.LogError($"[GameManager] Scenario unavailable: {config.scenarioId}");
-                return;
+                return false;
             }
 
             _sessionEnded = false;
@@ -73,6 +68,7 @@ namespace SkillForge.Networking
             SendCurrentStep();
 
             Debug.Log($"[GameManager] Session started: {config.scenarioId}");
+            return true;
         }
 
         [Server]
@@ -88,7 +84,7 @@ namespace SkillForge.Networking
 
             var currentStep = _educationModule.GetCurrentStep();
 
-            var validationResult = _validationService.Validate(intent, currentStep, _workContext);
+            var validationResult = _validationService.Validate(intent, currentStep);
 
             if (validationResult != ValidationResult.Success)
             {
@@ -145,7 +141,7 @@ namespace SkillForge.Networking
         }
 
         [Server]
-        public void RequestEndSession(NetworkConnectionToClient sender = null)
+        public void RequestEndSession()
         {
             if (!_isSessionActive)
             {
@@ -186,15 +182,14 @@ namespace SkillForge.Networking
 
         private void SendSessionState(bool active)
         {
-            var msg = new GameNetworkMessage { type = "session_state", payload = active ? "1" : "0" };
+            var msg = new GameNetworkMessage { type = GameMessageType.SessionState, payload = active ? "1" : "0" };
             NetworkServer.SendToAll(msg);
         }
 
         private void SendErrorToClient(NetworkConnectionToClient target, string message)
         {
             Debug.LogWarning($"[GameManager] Error for player: {message}");
-            OnErrorReceived?.Invoke(message);
-            var msg = new GameNetworkMessage { type = "error", payload = message };
+            var msg = new GameNetworkMessage { type = GameMessageType.Error, payload = message };
             target.Send(msg);
         }
 
@@ -202,7 +197,7 @@ namespace SkillForge.Networking
         {
             Debug.Log($"[GameManager] Report generated: {filePath}");
             OnReportGenerated?.Invoke(filePath);
-            var msg = new GameNetworkMessage { type = "report", payload = filePath };
+            var msg = new GameNetworkMessage { type = GameMessageType.Report, payload = filePath };
             NetworkServer.SendToAll(msg);
         }
 
