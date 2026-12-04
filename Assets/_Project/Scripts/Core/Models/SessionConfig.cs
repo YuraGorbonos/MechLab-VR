@@ -9,7 +9,6 @@ namespace SkillForge.Core
     public class SessionConfig
     {
         public string scenarioId;
-        public int playerCount;
         public SessionMode mode;
     }
 }

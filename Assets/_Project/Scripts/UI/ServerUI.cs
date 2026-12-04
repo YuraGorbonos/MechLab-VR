@@ -271,8 +271,7 @@ namespace SkillForge.UI
             _networkManager.StartSession(new SessionConfig
             {
                 scenarioId = scenario.scenarioId,
-                mode = SessionMode.Training,
-                playerCount = _playerCountDropdown.value + 1
+                mode = SessionMode.Training
             });
         }
 

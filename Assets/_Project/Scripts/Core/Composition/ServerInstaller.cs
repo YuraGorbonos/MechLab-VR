@@ -1,5 +1,4 @@
 using SkillForge.Education;
-using SkillForge.Highlight;
 using SkillForge.Networking;
 using SkillForge.UI;
 using SkillForge.Validation;
@@ -17,13 +16,9 @@ namespace SkillForge.Core
 
         public override void InstallBindings()
         {
-            AppContainer.ServerContainer = Container;
-
             Container.Bind<IEducationModule>().To<TrainingSystem>().AsSingle();
             Container.Bind<IWorkContext>().To<CarWorkContext>().AsSingle();
             Container.Bind<IValidationService>().To<ValidationService>().AsSingle();
-            Container.Bind<IHighlightService>().To<HighlightService>().AsSingle();
-            Container.Bind<IDiagnosticService>().To<DiagnosticService>().AsSingle();
             Container.Bind<IReportGenerator>().To<ReportGenerator>().AsSingle();
 
             if (customNetworkManager != null)

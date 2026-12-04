@@ -3,7 +3,6 @@ using System.IO;
 using Mirror;
 using SkillForge.Core;
 using SkillForge.Education;
-using SkillForge.UI;
 using UnityEngine;
 using Zenject;
 
@@ -37,9 +36,6 @@ namespace SkillForge.Networking
         private IValidationService _validationService;
 
         [Inject]
-        private IHighlightService _highlightService;
-
-        [Inject]
         private IReportGenerator _reportGenerator;
 
         [SyncVar]
@@ -48,24 +44,6 @@ namespace SkillForge.Networking
         [SerializeField] private ScenarioProvider _scenarioProvider;
 
         private bool _sessionEnded;
-
-        [SyncVar(hook = nameof(OnCarStateChangedHook))]
-        private string _carStateJson;
-
-        public override void OnStartServer()
-        {
-            base.OnStartServer();
-
-            _workContext.OnWorkStateChanged += OnWorkContextStateChanged;
-
-            Debug.Log("[GameManager] Server started, services initialized.");
-        }
-
-        public override void OnStopServer()
-        {
-            _workContext.OnWorkStateChanged -= OnWorkContextStateChanged;
-            base.OnStopServer();
-        }
 
         [Server]
         public void StartSession(SessionConfig config)
@@ -92,9 +70,6 @@ namespace SkillForge.Networking
             _educationModule.Initialize(scenarioConfig);
             _isSessionActive = true;
             SendSessionState(true);
-
-            _carStateJson = _workContext.SerializeState();
-
             SendCurrentStep();
 
             Debug.Log($"[GameManager] Session started: {config.scenarioId}");
@@ -223,14 +198,6 @@ namespace SkillForge.Networking
             target.Send(msg);
         }
 
-        private void SendErrorToAll(string message)
-        {
-            Debug.LogWarning($"[GameManager] Broadcast error: {message}");
-            OnErrorReceived?.Invoke(message);
-            var msg = new GameNetworkMessage { type = "error", payload = message };
-            NetworkServer.SendToAll(msg);
-        }
-
         private void SendReport(string filePath)
         {
             Debug.Log($"[GameManager] Report generated: {filePath}");
@@ -262,22 +229,6 @@ namespace SkillForge.Networking
             else
             {
                 target.Send(message);
-            }
-        }
-
-        private void OnWorkContextStateChanged()
-        {
-            if (isServer)
-            {
-                _carStateJson = _workContext.SerializeState();
-            }
-        }
-
-        private void OnCarStateChangedHook(string oldValue, string newValue)
-        {
-            if (!isServer)
-            {
-                _workContext.DeserializeState(newValue);
             }
         }
     }

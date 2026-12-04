@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using SkillForge.Core;
@@ -8,7 +7,7 @@ namespace SkillForge.Education
 {
     public class TrainingSystem : IEducationModule
     {
-        public event Action<ScenarioStep> OnStepChanged;
+        private const float ErrorPenalty = 10f;
 
         public int CurrentStepIndex => _currentStepIndex;
 
@@ -33,7 +32,6 @@ namespace SkillForge.Education
             _completedSteps.Clear();
             _actionLog.Clear();
             _startTime = Time.time;
-            OnStepChanged?.Invoke(GetCurrentStep());
         }
 
         public ScenarioStep GetCurrentStep()
@@ -49,11 +47,6 @@ namespace SkillForge.Education
             }
 
             return _config.steps[_currentStepIndex];
-        }
-
-        public bool IsStepCompleted(string stepId)
-        {
-            return _completedSteps.Contains(stepId);
         }
 
         public void OnActionLogged(Intention intent, bool success, string errorCode)
@@ -92,11 +85,6 @@ namespace SkillForge.Education
             }
 
             _currentStepIndex++;
-
-            if (_currentStepIndex < _config.steps.Length)
-            {
-                OnStepChanged?.Invoke(GetCurrentStep());
-            }
         }
 
         public bool AllStepsCompleted()
@@ -120,8 +108,9 @@ namespace SkillForge.Education
         public SessionReport GenerateReport()
         {
             var errorCount = _actionLog.Count(e => !e.success);
-            var rawScore = 100f - errorCount;
-            var score = Mathf.Max(0f, rawScore);
+            var stepCount = _config?.steps?.Length ?? 0;
+            var completedShare = stepCount > 0 ? (float)_completedSteps.Count / stepCount : 0f;
+            var score = Mathf.Max(0f, 100f * completedShare - ErrorPenalty * errorCount);
             var grade = score >= 90f ? "A" : score >= 75f ? "B" : score >= 60f ? "C" : score >= 40f ? "D" : "F";
 
             var stepResults = new List<StepResult>();
@@ -148,9 +137,8 @@ namespace SkillForge.Education
                              scenarioId = _config?.scenarioId ?? string.Empty,
                              mode = _config?.mode ?? SessionMode.Training,
                              durationSeconds = Time.time - _startTime,
-                             totalSteps = _config?.steps?.Length ?? 0,
+                             totalSteps = stepCount,
                              completedSteps = _completedSteps.Count,
-                             skippedSteps = 0,
                              actionLog = new List<ActionLogEntry>(_actionLog),
                              stepResults = stepResults,
                              score = score,

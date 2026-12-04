@@ -34,7 +34,8 @@ namespace SkillForge.UI
 
             _returnButton.onClick.AddListener(() => returnToMenu());
             _title.text = "Смена завершена!";
-            _summary.text = "Отличная работа!";
+            _summary.text = report.score >= 90f ? "Отличная работа!" :
+                            report.score >= 60f ? "Сценарий выполнен." : "Повторите сценарий.";
             _returnButton.gameObject.SetActive(false);
             StartCoroutine(Reveal(report));
         }

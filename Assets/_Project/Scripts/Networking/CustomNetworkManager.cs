@@ -27,13 +27,6 @@ namespace SkillForge.Networking
             NetworkServer.RegisterHandler<EndSessionMessage>(OnServerReceiveEndSession);
         }
 
-        public override void OnStartClient()
-        {
-            base.OnStartClient();
-
-            // UpdateUIMessage handler is registered in ClientMessageHandler
-        }
-
         public override void OnServerAddPlayer(NetworkConnectionToClient conn)
         {
             base.OnServerAddPlayer(conn);
