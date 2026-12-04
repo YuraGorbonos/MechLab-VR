@@ -112,3 +112,8 @@ InitTestScene*.unity*
 /Assets/Resources/DevAgentSettings.asset
 /Assets/Resources/DevAgentSettings.asset.meta
 /Assets/XR/APILayers~/
+
+# Global *.dll / *.obj excludes must not drop plugin binaries
+!Assets/**/*.dll
+!Assets/**/*.obj
+!Packages/**/*.dll

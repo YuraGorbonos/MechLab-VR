@@ -783,19 +783,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8029872069465382427, guid: e4bcc90e6dd092e4db8d2ffe19fb3c0d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1.03
+      value: -1.075
       objectReference: {fileID: 0}
     - target: {fileID: 8029872069465382427, guid: e4bcc90e6dd092e4db8d2ffe19fb3c0d, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.84
+      value: 0.796
       objectReference: {fileID: 0}
     - target: {fileID: 8029872069465382427, guid: e4bcc90e6dd092e4db8d2ffe19fb3c0d, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.66
+      value: -1.855
       objectReference: {fileID: 0}
     - target: {fileID: 8029872069465382427, guid: e4bcc90e6dd092e4db8d2ffe19fb3c0d, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8029872069465382427, guid: e4bcc90e6dd092e4db8d2ffe19fb3c0d, type: 3}
       propertyPath: m_LocalRotation.x
@@ -803,7 +803,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8029872069465382427, guid: e4bcc90e6dd092e4db8d2ffe19fb3c0d, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8029872069465382427, guid: e4bcc90e6dd092e4db8d2ffe19fb3c0d, type: 3}
       propertyPath: m_LocalRotation.z
@@ -2437,7 +2437,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 488010690076207509, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 657184242118504724, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
       propertyPath: m_OcclusionCulling
@@ -2452,8 +2452,12 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1386082259481429544, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
-      propertyPath: m_EnableFarCasting
+      propertyPath: m_FarAttachMode
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1386082259481429544, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
+      propertyPath: m_EnableFarCasting
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1487988606775125209, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
       propertyPath: m_Enabled
@@ -2512,8 +2516,12 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2942156198692655549, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
-      propertyPath: m_EnableFarCasting
+      propertyPath: m_FarAttachMode
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2942156198692655549, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
+      propertyPath: m_EnableFarCasting
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3844105587933937856, guid: d6878e1999eb4b44a9f5a263af86c185, type: 3}
       propertyPath: m_Enabled
@@ -9649,6 +9657,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5259614063838031743, guid: 4dfb3488da06e9c4595d5dd7a328829b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1397021070}
+    - targetCorrespondingSourceObject: {fileID: 5259614063838031743, guid: 4dfb3488da06e9c4595d5dd7a328829b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1397021071}
     - targetCorrespondingSourceObject: {fileID: 7917736117844844630, guid: 4dfb3488da06e9c4595d5dd7a328829b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1161960964}
@@ -12358,8 +12369,29 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.007424757, y: 0.004800299, z: 0.011520061}
-  m_Center: {x: 0.00011237338, y: 0.000000006519258, z: 0.005760021}
+  m_Size: {x: 0.0066, y: 0.0044000004, z: 0.0013000007}
+  m_Center: {x: 0, y: 0, z: 0.0006500006}
+--- !u!65 &1397021071
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1397021069}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.0070999996, y: 0.0046000006, z: 0.0004000006}
+  m_Center: {x: 0, y: -0.0000000018626451, z: 0.007350001}
 --- !u!65 &1409744317
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -12805,19 +12837,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8235630463758997633, guid: 8f52bc9b08fea9546ab863b43d8e1fc2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.79
+      value: -0.76
       objectReference: {fileID: 0}
     - target: {fileID: 8235630463758997633, guid: 8f52bc9b08fea9546ab863b43d8e1fc2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.84000015
+      value: 0.79
       objectReference: {fileID: 0}
     - target: {fileID: 8235630463758997633, guid: 8f52bc9b08fea9546ab863b43d8e1fc2, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.7500001
+      value: -1.855
       objectReference: {fileID: 0}
     - target: {fileID: 8235630463758997633, guid: 8f52bc9b08fea9546ab863b43d8e1fc2, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8235630463758997633, guid: 8f52bc9b08fea9546ab863b43d8e1fc2, type: 3}
       propertyPath: m_LocalRotation.x
@@ -12825,7 +12857,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8235630463758997633, guid: 8f52bc9b08fea9546ab863b43d8e1fc2, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8235630463758997633, guid: 8f52bc9b08fea9546ab863b43d8e1fc2, type: 3}
       propertyPath: m_LocalRotation.z

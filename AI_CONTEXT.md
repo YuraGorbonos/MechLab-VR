@@ -1,99 +1,87 @@
 # MechLab VR – Контекст проекта для AI-ассистента
 
 ## Общая информация
-- **Проект:** MechLab VR – VR-симулятор диагностики и ремонта автомобиля (образовательный).
+- **Проект:** MechLab VR – образовательный VR-тренажёр ремонта автомобиля. Сейчас один сценарий: замена передних левых тормозных колодок, восемь шагов.
 - **Платформа:** Meta Quest 2 (Android), ПК-VR.
-- **Режимы:** одиночный / мультиплеер (до 2 игроков), обучение / экзамен (экзамен в будущем).
-- **Стек:** Unity 6.3 LTS (URP, VR Template), Mirror (сеть), Zenject (DI), HTML-отчёты (System.IO + встроенный браузер).
+- **Режимы:** хост и до двух участников (выбирает оператор). Реализован режим `Training`; `SessionMode.Exam` объявлен, но не реализован.
+- **Стек:** Unity 6.3 LTS (6000.3.10f1, URP, VR Template), XR Interaction Toolkit 3.3.2, XR Hands 1.7.3, OpenXR 1.17, Meta XR SDK 209, Mirror (сеть), Zenject (DI), HTML-отчёты (System.IO).
 
-## Архитектурный неймспейс – SkillForge
-- `SkillForge.Core` – базовые интерфейсы и абстракции.
-- `SkillForge.Education` – обучение/экзамен (TrainingSystem, ExamSystem – в будущем).
-- `SkillForge.Scenarios` – данные сценариев (ScriptableObject: ScenarioData, ScenarioStepData, StepCondition).
-- `SkillForge.WorkContexts` – реализации IWorkContext для предметных областей (CarWorkContext).
-- `SkillForge.Players` – управление игроками (PlayerManager).
-- `SkillForge.Validation` – валидация намерений (ValidationService).
-- `SkillForge.Highlight` – серверная логика подсветки (HighlightService).
-- `SkillForge.UI` – клиентские View (TabletUI, ServerUI, SessionEndScreen).
-- `SkillForge.VR` – VR-взаимодействие (PlayerController, ToolInteractionHandler).
-- `SkillForge.Networking` – Mirror-специфичные компоненты (GameManager, CustomNetworkManager).
-- `SkillForge.Utils` – вспомогательные классы.
+## Сцены
+- `ServerScene` – окно оператора (`ServerUI`), `CustomNetworkManager`, `GameManager`, `ScenarioProvider`, `ServerInstaller`. «Запустить занятие» поднимает хост и аддитивно загружает `ClientScene`.
+- `ClientScene` – гараж, XR-риг, планшет `TaskStand` (`DemoTaskSpace`), `BrakeRepairRoute`.
+- `ResultsScene` – итог занятия (`SessionResultsView`). XR-риг при переходе переносится в неё из гаража, гараж выгружается.
+
+## Пространства имён SkillForge
+- `SkillForge.Core` – интерфейсы (`IEducationModule`, `IWorkContext`, `IValidationService`, `IReportGenerator`), модели (`Intention`, `SessionConfig`, `SessionReport`, `ScenarioData`, `ScenarioStep`, `ScenarioConfig`, `ValidationResult`, `PartState`), инсталлеры Zenject. Часть моделей объявлена в `SkillForge.Core` независимо от папки.
+- `SkillForge.Education` – `TrainingSystem`, `ReportGenerator`, `ScenarioProvider`.
+- `SkillForge.WorkContexts` – `CarWorkContext`.
+- `SkillForge.Validation` – `ValidationService`.
+- `SkillForge.Networking` – `CustomNetworkManager`, `GameManager`, `NetworkMessageSender`, `GameNetworkMessage`.
+- `SkillForge.UI` – `ServerUI`, `SessionResultsView`. `DebugClientUI` и `SessionEndScreen` лежат на выключенном объекте `UI` в `ClientScene`.
+- `SkillForge.VR` – `PlayerController`, `ToolInteractionHandler`, `InteractableObject`.
+- `SkillForge.Demo` – `DemoTaskSpace` (планшет, указатель, обводка, приём сообщений сервера), `BrakeRepairRoute` (ключ, колодки, суппорт), `TargetOutline`, `DemoComfortVignette`, `DemoWalker` (объект выключен).
+- `SkillForge.EditorTools` – `BrakeAssemblyImportFix`.
 
 ## Сетевое взаимодействие (Mirror)
-- Используются **NetworkMessage** для всех клиент→сервер запросов.
-- Классы сообщений: `IntentionMessage`, `EndSessionMessage`.
-- Регистрация: `NetworkClient.RegisterHandler<IntentionMessage>(...)` на клиенте (для ответов), `NetworkServer.RegisterHandler<IntentionMessage>(...)` на сервере.
-- Клиент отправляет сообщение: `NetworkClient.Send(new IntentionMessage { ... })`.
-- GameManager отсутствует на клиенте — весь доступ через `GameManager` только на сервере.
+- Сервер авторитетен: текущий шаг, проверку действий и состояние деталей хранит только сервер.
+- Клиент → сервер (`NetworkMessage`, структуры в глобальном пространстве имён):
+  - `IntentionMessage` – действие инструментом; принимается только на шаге `HeldTool`, проверяет `ValidationService`;
+  - `StepConfirmMessage` – подтверждение шага `Shortcut` или `TabletButton` с номером шага; сервер сам применяет действие шага, устаревший номер игнорирует;
+  - `EndSessionMessage` – досрочное завершение.
+- Сервер → клиент:
+  - `UpdateUIMessage` – текст, тип ввода, подсказка, `targetId` для указателя, список снятых деталей;
+  - `GameNetworkMessage` с `type` = `session_state`, `error` или `report`.
+- Серверные обработчики регистрирует `CustomNetworkManager.OnStartServer`, клиентские – `DemoTaskSpace.Start`. У каждого типа сообщения один клиентский обработчик.
+- Клиент отправляет сообщения только через `NetworkMessageSender`.
+
+## Оценка
+- `score = 100 × доля выполненных шагов − 10 × число отклонённых действий`, не ниже 0.
+- Оценка: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, иначе F.
+- Отчёт: `Application.persistentDataPath/Reports/<yyyyMMdd_HHmmss>.html`.
 
 ## Паттерны и стиль кода
-- Архитектурный паттерн: **MVP** (Model-View-Presenter) с пассивной View через Mirror SyncVar/RPC.
-- Внедрение зависимостей: **Zenject**. Два контекста – серверный и клиентский.
+- Внедрение зависимостей: **Zenject**. `ServerInstaller` в `ServerScene` связывает серверные сервисы. `ClientInstaller` в `ClientScene` сейчас ничего не внедряет: на клиенте нет `[Inject]`.
+- View получают данные сообщениями Mirror и не содержат логику шага.
 - Именование: **Microsoft C# Coding Conventions**:
   - Интерфейсы: `I` префикс (IEducationModule, IWorkContext).
   - Классы/методы/свойства: PascalCase.
   - Приватные поля: `_camelCase`.
   - Параметры/локальные переменные: camelCase.
   - Пространства имён: PascalCase (SkillForge.Core, SkillForge.Education).
-- Придерживайся строгой типизации, избегай `FindObjectOfType`, используй DI.
+- Придерживайся строгой типизации, избегай `FindObjectOfType`, используй DI или ссылки из инспектора.
 
-## Ключевые интерфейсы и классы (основа для реализации)
-
-### Core (базовые интерфейсы)
+## Ключевые интерфейсы
 ```csharp
-// IEducationModule – фасад обучения/экзамена
+// IEducationModule – ход занятия и отчёт
 public interface IEducationModule
 {
+    int CurrentStepIndex { get; }
     void Initialize(ScenarioConfig config);
     ScenarioStep GetCurrentStep();
-    bool IsStepCompleted(string stepId);
     void OnActionLogged(Intention intent, bool success, string errorCode);
+    void MarkCurrentStepCompleted();
     void AdvanceStep();
     bool AllStepsCompleted();
     SessionReport GenerateReport();
-    event Action<ScenarioStep> OnStepChanged;
 }
 
-// IWorkContext – абстракция над объектом ремонта (автомобиль и т.п.)
+// IWorkContext – состояние объекта ремонта
 public interface IWorkContext
 {
-    ValidationResult ValidateAction(Intention intent, ScenarioStep currentStep);
     void ApplyAction(Intention intent);
-    bool CheckCondition(StepCondition condition);
-    bool IsWorkCompleted();
-    DiagnosticResult GetDiagnosticStatus(string subsystem);
-    event Action OnWorkStateChanged;
+    string[] GetRemovedTargetIds();
+    void ResetState();
 }
 
-// IValidationService – валидация намерений
+// IValidationService – проверка действия инструментом
 public interface IValidationService
 {
     ValidationResult Validate(Intention intent, ScenarioStep currentStep, IWorkContext workContext);
 }
 
-// IPlayerManager – управление игроками и занятостью объектов
-public interface IPlayerManager
-{
-    bool TryAcquireObject(int playerId, string objectId);
-    void ReleaseObject(int playerId, string objectId);
-    bool IsObjectFree(string objectId);
-}
-
-// IHighlightService – управление подсветкой (серверная часть)
-public interface IHighlightService
-{
-    void SetHighlight(string targetId, HighlightType type);
-    void ClearHighlights();
-}
-
-// IDiagnosticService – диагностика подсистем
-public interface IDiagnosticService
-{
-    DiagnosticResult Diagnose(string subsystem, CarState state);
-}
-
+// IReportGenerator – сохраняет HTML-отчёт и возвращает путь к файлу
 public interface IReportGenerator
 {
-    string GenerateHtml(SessionReport report); // возвращает путь к .html
-    void OpenReport(string filePath);          // открывает в браузере
+    string Generate(SessionReport report);
 }
+```

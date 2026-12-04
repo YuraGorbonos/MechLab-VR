@@ -3,8 +3,6 @@ using System.IO;
 using Mirror;
 using SkillForge.Core;
 using SkillForge.Education;
-using SkillForge.UI;
-using SkillForge.WorkContexts;
 using UnityEngine;
 using Zenject;
 
@@ -17,10 +15,10 @@ namespace SkillForge.Networking
         public string CurrentInstruction => _educationModule.GetCurrentStep()?.instruction ?? string.Empty;
 
         public bool IsSessionActive => _isSessionActive;
+        public SessionReport LatestReport { get; private set; }
+
 
         public static event Action<bool> OnActiveSessionChanged;
-
-        public event Action<CarState> OnCarStateChanged;
 
         public static event Action<string> OnErrorReceived;
 
@@ -38,12 +36,6 @@ namespace SkillForge.Networking
         private IValidationService _validationService;
 
         [Inject]
-        private IPlayerManager _playerManager;
-
-        [Inject]
-        private IHighlightService _highlightService;
-
-        [Inject]
         private IReportGenerator _reportGenerator;
 
         [SyncVar]
@@ -52,24 +44,6 @@ namespace SkillForge.Networking
         [SerializeField] private ScenarioProvider _scenarioProvider;
 
         private bool _sessionEnded;
-
-        [SyncVar(hook = nameof(OnCarStateChangedHook))]
-        private string _carStateJson;
-
-        public override void OnStartServer()
-        {
-            base.OnStartServer();
-
-            _workContext.OnWorkStateChanged += OnWorkContextStateChanged;
-
-            Debug.Log("[GameManager] Server started, services initialized.");
-        }
-
-        public override void OnStopServer()
-        {
-            _workContext.OnWorkStateChanged -= OnWorkContextStateChanged;
-            base.OnStopServer();
-        }
 
         [Server]
         public void StartSession(SessionConfig config)
@@ -83,6 +57,7 @@ namespace SkillForge.Networking
             }
 
             _sessionEnded = false;
+            LatestReport = null;
             _workContext.ResetState();
 
             var scenarioConfig = new ScenarioConfig
@@ -95,9 +70,6 @@ namespace SkillForge.Networking
             _educationModule.Initialize(scenarioConfig);
             _isSessionActive = true;
             SendSessionState(true);
-
-            _carStateJson = _workContext.SerializeState();
-
             SendCurrentStep();
 
             Debug.Log($"[GameManager] Session started: {config.scenarioId}");
@@ -184,11 +156,6 @@ namespace SkillForge.Networking
             EndSession();
         }
 
-        public CarState GetCarState()
-        {
-            return ((CarWorkContext)_workContext).GetState();
-        }
-
         [Server]
         private void EndSession()
         {
@@ -199,8 +166,8 @@ namespace SkillForge.Networking
 
             _sessionEnded = true;
             _isSessionActive = false;
+            var report = LatestReport = _educationModule.GenerateReport();
             SendSessionState(false);
-            var report = _educationModule.GenerateReport();
             string filePath;
             try
             {
@@ -229,14 +196,6 @@ namespace SkillForge.Networking
             OnErrorReceived?.Invoke(message);
             var msg = new GameNetworkMessage { type = "error", payload = message };
             target.Send(msg);
-        }
-
-        private void SendErrorToAll(string message)
-        {
-            Debug.LogWarning($"[GameManager] Broadcast error: {message}");
-            OnErrorReceived?.Invoke(message);
-            var msg = new GameNetworkMessage { type = "error", payload = message };
-            NetworkServer.SendToAll(msg);
         }
 
         private void SendReport(string filePath)
@@ -271,23 +230,6 @@ namespace SkillForge.Networking
             {
                 target.Send(message);
             }
-        }
-
-        private void OnWorkContextStateChanged()
-        {
-            if (isServer)
-            {
-                _carStateJson = _workContext.SerializeState();
-            }
-        }
-
-        private void OnCarStateChangedHook(string oldValue, string newValue)
-        {
-            if (!isServer)
-            {
-                _workContext.DeserializeState(newValue);
-            }
-            OnCarStateChanged?.Invoke(((CarWorkContext)_workContext).GetState());
         }
     }
 }

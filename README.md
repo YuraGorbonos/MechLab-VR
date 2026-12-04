@@ -1,14 +1,23 @@
-# MechLab-VR
-Продукт / Репозиторий: MechLab VR
+# MechLab VR
 
-Кодовая база (неймспейс): SkillForge
+VR-тренажёр по замене передних тормозных колодок. Кодовая база — пространство имён `SkillForge`.
 
-Движок: Unity 6.3 LTS (VR Template, URP)
+## Требования
+- Unity 6000.3.10f1 (6.3 LTS), URP.
+- Meta Quest 2 через Link или Air Link либо другой ПК-шлем OpenXR. Без шлема сцена запускается, но XR недоступен.
 
-Сеть: Mirror
+## Запуск
+1. Открыть `Assets/_Project/Scenes/ServerScene.unity` и войти в Play Mode.
+2. Выбрать сценарий и число участников, нажать «Запустить занятие». Поднимется Mirror-хост (KCP, порт 7777) и загрузится гараж `ClientScene`.
+3. Пройти восемь шагов по планшету и подсказкам у цели. После последнего шага кнопка «Завершить сценарий» открывает `ResultsScene` с итогом.
+4. `F1` показывает панель оператора, «Остановить занятие» возвращает к экрану запуска.
 
-DI: Zenject
+## Стек
+- XR Interaction Toolkit 3.3, XR Hands, OpenXR, Meta XR SDK.
+- Mirror — сеть, сервер авторитетен.
+- Zenject — DI серверных сервисов.
+- Отчёт занятия — HTML в `Application.persistentDataPath/Reports`.
 
-Генерация PDF: QuestPDF
-
-Стиль кода: Microsoft C# Conventions
+## Документы
+- `AI_CONTEXT.md` — архитектура и протокол сообщений.
+- `DEMO_PROGRESS.md` — текущее состояние демо, проверки и чек-лист для шлема.
