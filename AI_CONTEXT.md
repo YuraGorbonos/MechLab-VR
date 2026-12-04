@@ -41,7 +41,7 @@
 
 ## Паттерны и стиль кода
 - Тесты EditMode: `Assets/_Project/Tests/Editor` (сборка Assembly-CSharp-Editor) – `Grading`, `TrainingSystem`, `ValidationService`, `CarWorkContext`.
-- Внедрение зависимостей: **Zenject**. `ServerInstaller` в `ServerScene` связывает серверные сервисы. `ClientInstaller` в `ClientScene` сейчас ничего не внедряет: на клиенте нет `[Inject]`.
+- Внедрение зависимостей: **Zenject**. `ServerInstaller` в `ServerScene` связывает серверные сервисы. В `ClientScene` контекста Zenject нет: на клиенте нет `[Inject]`.
 - View получают данные сообщениями Mirror и не содержат логику шага.
 - Именование: **Microsoft C# Coding Conventions**:
   - Интерфейсы: `I` префикс (IEducationModule, IWorkContext).

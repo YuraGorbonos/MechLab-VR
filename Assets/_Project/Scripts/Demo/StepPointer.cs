@@ -17,7 +17,6 @@ namespace SkillForge.Demo
         private const float CanvasScale = 0.001f;
         private const int LabelFontSize = 36;
 
-        private static readonly Color ArrowColor = new(1f, 0.78f, 0.12f, 1f);
         private static readonly Color LabelBackground = new(0.08f, 0.1f, 0.12f, 0.85f);
         private static readonly Color LabelColor = new(1f, 0.93f, 0.55f);
 
@@ -30,11 +29,10 @@ namespace SkillForge.Demo
         private Transform _outlineTarget;
         private Renderer[] _targetRenderers = Array.Empty<Renderer>();
 
-        public StepPointer(Material outlineMaterial)
+        public StepPointer(Material arrowMaterial, Material outlineMaterial)
         {
             _outline = new TargetOutline(outlineMaterial);
-            _material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            _material.SetColor("_BaseColor", ArrowColor);
+            _material = arrowMaterial;
             _arrow = new GameObject("StepPointer").transform;
 
             // Arrow geometry, in metres: a thin shaft with a cone tip pointing down at the target.
@@ -120,7 +118,6 @@ namespace SkillForge.Demo
                 Object.Destroy(_arrow.gameObject);
             }
 
-            Object.Destroy(_material);
             Object.Destroy(_tipMesh);
         }
 

@@ -3599,6 +3599,7 @@ MonoBehaviour:
   _handTool: {fileID: 1488402886}
   _scannerDock: {fileID: 894781759}
   _scannerPort: {fileID: 757774585}
+  _pointerMaterial: {fileID: 2100000, guid: 8de9bb667d2fb194caf32c8dce96877b, type: 2}
   _outlineMaterial: {fileID: 2100000, guid: 0c6d82e6240fff745ab53be891ef8dd1, type: 2}
   _stepButton: {fileID: 1388805587}
   _stepButtonLabel: {fileID: 1388805586}
@@ -15520,71 +15521,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1899741707}
   m_CullTransparentMesh: 1
---- !u!1 &1910621708
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1910621710}
-  - component: {fileID: 1910621709}
-  m_Layer: 0
-  m_Name: SceneContext
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1910621709
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1910621708}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89715ad69b973a14899afa2c6730b30b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Zenject::Zenject.SceneContext
-  _scriptableObjectInstallers: []
-  _monoInstallers:
-  - {fileID: 2061778462}
-  _installerPrefabs: []
-  _autoRun: 1
-  OnPreInstall:
-    m_PersistentCalls:
-      m_Calls: []
-  OnPostInstall:
-    m_PersistentCalls:
-      m_Calls: []
-  OnPreResolve:
-    m_PersistentCalls:
-      m_Calls: []
-  OnPostResolve:
-    m_PersistentCalls:
-      m_Calls: []
-  _parentNewObjectsUnderSceneContext: 0
-  _contractNames: []
-  _parentContractNames: []
---- !u!4 &1910621710
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1910621708}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2061778461}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1910787840
 GameObject:
   m_ObjectHideFlags: 0
@@ -17078,56 +17014,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.0060100034, y: 0.0042996407, z: 0.0038002776}
   m_Center: {x: 0, y: 0.000000014901161, z: 0.0018999433}
---- !u!1 &2061778460
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2061778461}
-  - component: {fileID: 2061778462}
-  m_Layer: 0
-  m_Name: ClientInstaller
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2061778461
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2061778460}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1910621710}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2061778462
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2061778460}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0b9141e8a3a85c242a569fd264e0afe6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SkillForge.Core.ClientInstaller
-  tabletUI: {fileID: 0}
-  highlightRenderer: {fileID: 0}
-  audioFeedback: {fileID: 0}
-  sessionEndScreen: {fileID: 1483030808}
-  playerController: {fileID: 0}
-  debugClientUI: {fileID: 544138939}
 --- !u!1 &2094328266
 GameObject:
   m_ObjectHideFlags: 0
@@ -17669,7 +17555,6 @@ SceneRoots:
   m_Roots:
   - {fileID: 1169535958}
   - {fileID: 1110809012}
-  - {fileID: 1910621710}
   - {fileID: 748500067}
   - {fileID: 371295866}
   - {fileID: 411154432}

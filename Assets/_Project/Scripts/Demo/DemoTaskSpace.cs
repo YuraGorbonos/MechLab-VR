@@ -31,6 +31,7 @@ namespace SkillForge.Demo
         [SerializeField] private ToolInteractionHandler _handTool;
         [SerializeField] private XRSocketInteractor _scannerDock;
         [SerializeField] private InteractableObject _scannerPort;
+        [SerializeField] private Material _pointerMaterial;
         [SerializeField] private Material _outlineMaterial;
         [SerializeField] private Button _stepButton;
         [SerializeField] private Text _stepButtonLabel;
@@ -50,7 +51,7 @@ namespace SkillForge.Demo
 
         private void Start()
         {
-            _pointer = new StepPointer(_outlineMaterial);
+            _pointer = new StepPointer(_pointerMaterial, _outlineMaterial);
             if (_handTool != null) _handGrab = _handTool.GetComponent<XRGrabInteractable>();
             _scannerDock.socketActive = false;
             _scannerDock.hoverEntered.AddListener(OnScannerDockHovered);
@@ -90,10 +91,12 @@ namespace SkillForge.Demo
 
         private static bool TriggerPressed()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             {
                 return true;
             }
+#endif
 
             foreach (var device in InputSystem.devices)
             {
