@@ -7,8 +7,6 @@ namespace SkillForge.Education
 {
     public class TrainingSystem : IEducationModule
     {
-        private const float ErrorPenalty = 10f;
-
         public int CurrentStepIndex => _currentStepIndex;
 
         private ScenarioConfig _config;
@@ -109,9 +107,7 @@ namespace SkillForge.Education
         {
             var errorCount = _actionLog.Count(e => !e.success);
             var stepCount = _config?.steps?.Length ?? 0;
-            var completedShare = stepCount > 0 ? (float)_completedSteps.Count / stepCount : 0f;
-            var score = Mathf.Max(0f, 100f * completedShare - ErrorPenalty * errorCount);
-            var grade = score >= 90f ? "A" : score >= 75f ? "B" : score >= 60f ? "C" : score >= 40f ? "D" : "F";
+            var score = Grading.Score(_completedSteps.Count, stepCount, errorCount);
 
             var stepResults = new List<StepResult>();
 
@@ -139,10 +135,11 @@ namespace SkillForge.Education
                              durationSeconds = Time.time - _startTime,
                              totalSteps = stepCount,
                              completedSteps = _completedSteps.Count,
+                             errorCount = errorCount,
                              actionLog = new List<ActionLogEntry>(_actionLog),
                              stepResults = stepResults,
                              score = score,
-                             grade = grade
+                             grade = Grading.GradeFor(score)
                          };
 
             return report;

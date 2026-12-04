@@ -161,7 +161,7 @@ namespace SkillForge.Demo
 
         private void OnOldPadsPlaced(SelectEnterEventArgs args)
         {
-            if (IsRemovingPads && args.interactableObject == _oldPads)
+            if (IsRemovingPads && ReferenceEquals(args.interactableObject, _oldPads))
             {
                 _oldPads.interactionLayers = _usedPadsTray.interactionLayers;
                 Confirm();
@@ -170,7 +170,7 @@ namespace SkillForge.Demo
 
         private void OnNewPadsPlaced(SelectEnterEventArgs args)
         {
-            if (IsInstallingPads && args.interactableObject == _newPads)
+            if (IsInstallingPads && ReferenceEquals(args.interactableObject, _newPads))
             {
                 _newPads.interactionLayers = _padMount.interactionLayers;
                 Confirm();

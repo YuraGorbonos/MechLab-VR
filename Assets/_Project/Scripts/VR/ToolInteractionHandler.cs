@@ -52,9 +52,8 @@ namespace SkillForge.VR
         {
             return new Intention
             {
-                playerId = 1,
-                intentType = "use_tool",
-                targetObject = target.GetTargetObjectId(),
+                intentType = Intention.UseTool,
+                targetObject = target.objectId,
                 tool = toolId,
                 action = DetermineAction(target)
             };

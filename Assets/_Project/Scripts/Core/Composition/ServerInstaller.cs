@@ -1,6 +1,5 @@
 using SkillForge.Education;
 using SkillForge.Networking;
-using SkillForge.UI;
 using SkillForge.Validation;
 using SkillForge.WorkContexts;
 using Zenject;
@@ -9,8 +8,6 @@ namespace SkillForge.Core
 {
     public class ServerInstaller : MonoInstaller
     {
-        // TODO: assign in Inspector
-        public ServerUI serverUI;
         public CustomNetworkManager customNetworkManager;
         public GameManager gameManager;
 
@@ -29,11 +26,6 @@ namespace SkillForge.Core
             if (gameManager != null)
             {
                 Container.Bind<GameManager>().FromInstance(gameManager).AsSingle();
-            }
-
-            if (serverUI != null)
-            {
-                Container.Bind<ServerUI>().FromInstance(serverUI).AsSingle();
             }
         }
     }

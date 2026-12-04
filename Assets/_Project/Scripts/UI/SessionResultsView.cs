@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Linq;
 using SkillForge.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,8 +33,8 @@ namespace SkillForge.UI
 
             _returnButton.onClick.AddListener(() => returnToMenu());
             _title.text = "Смена завершена!";
-            _summary.text = report.score >= 90f ? "Отличная работа!" :
-                            report.score >= 60f ? "Сценарий выполнен." : "Повторите сценарий.";
+            _summary.text = report.score >= Grading.ExcellentScore ? "Отличная работа!" :
+                            report.score >= Grading.PassingScore ? "Сценарий выполнен." : "Повторите сценарий.";
             _returnButton.gameObject.SetActive(false);
             StartCoroutine(Reveal(report));
         }
@@ -44,9 +43,8 @@ namespace SkillForge.UI
         {
             yield return new WaitForSecondsRealtime(RevealDelay);
 
-            var errors = report.actionLog?.Count(entry => !entry.success) ?? 0;
             var duration = TimeSpan.FromSeconds(report.durationSeconds);
-            _summary.text = $"Шаги {report.completedSteps}/{report.totalSteps}   ·   Ошибки {errors}\n"
+            _summary.text = $"Шаги {report.completedSteps}/{report.totalSteps}   ·   Ошибки {report.errorCount}\n"
                             + $"Результат {report.score:0.#}%   ·   Время {(int)duration.TotalMinutes:00}:{duration.Seconds:00}";
             _returnButton.gameObject.SetActive(true);
         }

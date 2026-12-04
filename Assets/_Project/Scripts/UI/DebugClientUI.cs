@@ -32,44 +32,43 @@ namespace SkillForge.UI
         private int _playerId = -1;
         private UpdateUIMessage _step;
 
-private void Start()
-{
-    if (_connectButton != null)
-    {
-        _connectButton.onClick.AddListener(OnConnectClicked);
-    }
+        private void Start()
+        {
+            if (_connectButton != null)
+            {
+                _connectButton.onClick.AddListener(OnConnectClicked);
+            }
 
-    if (_currentActionButton != null)
-    {
-        _currentActionButton.onClick.AddListener(SendCurrentAction);
-    }
+            if (_currentActionButton != null)
+            {
+                _currentActionButton.onClick.AddListener(SendCurrentAction);
+            }
 
-    if (_btnEndSession != null)
-    {
-        _btnEndSession.onClick.AddListener(NetworkMessageSender.SendEndSession);
-    }
+            if (_btnEndSession != null)
+            {
+                _btnEndSession.onClick.AddListener(NetworkMessageSender.SendEndSession);
+            }
 
-    if (_actionPanel != null)
-    {
-        _actionPanel.SetActive(false);
-    }
+            if (_actionPanel != null)
+            {
+                _actionPanel.SetActive(false);
+            }
 
-    UpdateStatus("Not connected.");
-    _taskSpace.GameMessageReceived += OnGameNetworkMessage;
-    _taskSpace.StepUpdated += OnUIUpdate;
-}
+            UpdateStatus("Not connected.");
+            _taskSpace.GameMessageReceived += OnGameNetworkMessage;
+            _taskSpace.StepUpdated += OnUIUpdate;
+        }
 
-private void OnUIUpdate(UpdateUIMessage msg)
-{
-    _step = msg;
-    if (_currentActionButton != null)
-    {
-        _currentActionButton.interactable = !string.IsNullOrEmpty(msg.instruction);
-    }
+        private void OnUIUpdate(UpdateUIMessage msg)
+        {
+            _step = msg;
+            if (_currentActionButton != null)
+            {
+                _currentActionButton.interactable = !string.IsNullOrEmpty(msg.instruction);
+            }
 
-    UpdateStatus($"Шаг {msg.stepIndex + 1}. {msg.instruction}");
-}
-
+            UpdateStatus($"Шаг {msg.stepIndex + 1}. {msg.instruction}");
+        }
 
         private void OnDestroy()
         {
@@ -131,39 +130,39 @@ private void OnUIUpdate(UpdateUIMessage msg)
         {
             switch (msg.type)
             {
-                case "session_state":
+                case GameMessageType.SessionState:
                     OnSessionActiveChanged(msg.payload == "1");
                     break;
-                case "error":
+                case GameMessageType.Error:
                     ShowError(msg.payload);
                     break;
-                case "report":
+                case GameMessageType.Report:
                     UpdateStatus("Отчёт: " + msg.payload);
                     break;
             }
         }
 
-private void OnConnectClicked()
-{
-    if (NetworkClient.isConnected || NetworkServer.active)
-    {
-        UpdateStatus(NetworkClient.isConnected ? "Connected." : "Host is running.");
-        return;
-    }
+        private void OnConnectClicked()
+        {
+            if (NetworkClient.isConnected || NetworkServer.active)
+            {
+                UpdateStatus(NetworkClient.isConnected ? "Connected." : "Host is running.");
+                return;
+            }
 
-    var networkManager = NetworkManager.singleton;
+            var networkManager = NetworkManager.singleton;
 
-    if (networkManager == null)
-    {
-        ShowError("NetworkManager not found.");
-        return;
-    }
+            if (networkManager == null)
+            {
+                ShowError("NetworkManager not found.");
+                return;
+            }
 
-    Debug.Log($"[DebugClientUI] Starting client, connecting to {networkManager.networkAddress}");
-    networkManager.StartClient();
-    UpdateStatus("Connecting...");
-    StartCoroutine(CheckConnectionTimeout());
-}
+            Debug.Log($"[DebugClientUI] Starting client, connecting to {networkManager.networkAddress}");
+            networkManager.StartClient();
+            UpdateStatus("Connecting...");
+            StartCoroutine(CheckConnectionTimeout());
+        }
 
         private IEnumerator CheckConnectionTimeout()
         {

@@ -18,14 +18,14 @@ namespace SkillForge.VR
             }
         }
 
-private void Update()
-{
-    var keyboard = UnityEngine.InputSystem.Keyboard.current;
-    if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
-    {
-        OnTriggerPressed();
-    }
-}
+        private void Update()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            {
+                OnTriggerPressed();
+            }
+        }
 
         private void OnTriggerPressed()
         {

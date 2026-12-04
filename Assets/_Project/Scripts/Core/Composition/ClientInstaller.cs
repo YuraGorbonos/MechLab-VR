@@ -6,7 +6,6 @@ namespace SkillForge.Core
 {
     public class ClientInstaller : MonoInstaller
     {
-        // TODO: assign in Inspector
         public SessionEndScreen sessionEndScreen;
         public PlayerController playerController;
         public DebugClientUI debugClientUI;

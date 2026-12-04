@@ -5,25 +5,19 @@ using System.Linq;
 using kcp2k;
 using Mirror;
 using SkillForge.Core;
-using SkillForge.Demo;
 using SkillForge.Education;
 using SkillForge.Networking;
 using TMPro;
-using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit;
 using Zenject;
 
 namespace SkillForge.UI
 {
     public class ServerUI : MonoBehaviour
     {
-        private const string ClientSceneName = "ClientScene";
-        private const string ResultsSceneName = "ResultsScene";
         private const int VisibleLogLines = 8;
 
         [SerializeField] private Button _startServerButton;
@@ -46,6 +40,7 @@ namespace SkillForge.UI
         [Inject] private CustomNetworkManager _networkManager;
 
         private readonly Queue<string> _recentLog = new();
+        private readonly SessionScenes _scenes = new();
         private ScenarioData[] _scenarios;
         private Canvas _serverCanvas;
         private EventSystem _serverEventSystem;
@@ -68,6 +63,12 @@ namespace SkillForge.UI
             _playerCountDropdown.AddOptions(new List<string> { "1 участник", "2 участника" });
             GameManager.OnReportGenerated += OnReportGenerated;
             GameManager.OnReportSaveFailed += AddLog;
+            if (_networkManager != null)
+            {
+                _networkManager.OnPlayerJoined += OnPlayerJoined;
+                _networkManager.OnPlayerLeft += OnPlayerLeft;
+            }
+
             AddLog("Параметры занятия загружены.");
             RefreshOperatorPanel();
         }
@@ -76,11 +77,16 @@ namespace SkillForge.UI
         {
             GameManager.OnReportGenerated -= OnReportGenerated;
             GameManager.OnReportSaveFailed -= AddLog;
+            if (_networkManager != null)
+            {
+                _networkManager.OnPlayerJoined -= OnPlayerJoined;
+                _networkManager.OnPlayerLeft -= OnPlayerLeft;
+            }
         }
 
         private void Update()
         {
-            if (IsGarageLoaded() && Keyboard.current?.f1Key.wasPressedThisFrame == true)
+            if (_scenes.IsGarageLoaded && Keyboard.current?.f1Key.wasPressedThisFrame == true)
             {
                 _serverCanvas.enabled = !_serverCanvas.enabled;
                 if (_serverCanvas.enabled) RefreshOperatorPanel();
@@ -94,8 +100,8 @@ namespace SkillForge.UI
 
         public void OnStartServerClicked()
         {
-            if (_isLoadingClient || _isStopping || IsGarageLoaded() ||
-                SceneManager.GetSceneByName(ResultsSceneName).isLoaded || _scenarios.Length == 0)
+            if (_isLoadingClient || _isStopping || _scenes.IsGarageLoaded || _scenes.IsResultsLoaded ||
+                _scenarios.Length == 0)
             {
                 return;
             }
@@ -129,18 +135,12 @@ namespace SkillForge.UI
             _serverEventSystem.enabled = false;
             _backdropCamera.enabled = false;
 
-            yield return SceneManager.LoadSceneAsync(ClientSceneName, LoadSceneMode.Additive);
-            yield return null;
+            yield return _scenes.LoadGarage();
             _isLoadingClient = false;
 
-            var clientScene = SceneManager.GetSceneByName(ClientSceneName);
-            if (!clientScene.isLoaded || !NetworkClient.isConnected)
+            if (!_scenes.IsGarageLoaded || !NetworkClient.isConnected)
             {
-                if (clientScene.isLoaded)
-                {
-                    yield return SceneManager.UnloadSceneAsync(clientScene);
-                }
-
+                yield return _scenes.UnloadGarage();
                 _networkManager.StopHost();
                 _serverEventSystem.enabled = true;
                 _backdropCamera.enabled = true;
@@ -149,12 +149,10 @@ namespace SkillForge.UI
                 yield break;
             }
 
-            var tablet = clientScene.GetRootGameObjects()
-                .Select(root => root.GetComponentInChildren<DemoTaskSpace>())
-                .FirstOrDefault(view => view != null);
-            if (tablet != null)
+            var taskSpace = _scenes.FindTaskSpace();
+            if (taskSpace != null)
             {
-                tablet.FinishRequested += OpenResults;
+                taskSpace.FinishRequested += OpenResults;
             }
 
             AddLog("Гараж открыт.");
@@ -163,55 +161,20 @@ namespace SkillForge.UI
 
         private void OpenResults()
         {
-            var garage = SceneManager.GetSceneByName(ClientSceneName);
             var report = _gameManager.LatestReport;
-            if (_isLoadingClient || _isStopping || !garage.isLoaded || report == null)
+            if (_isLoadingClient || _isStopping || !_scenes.IsGarageLoaded || report == null)
             {
                 return;
             }
 
-            StartCoroutine(LoadResults(garage, report));
+            StartCoroutine(ShowResults(report));
         }
 
-        private IEnumerator LoadResults(Scene garage, SessionReport report)
+        private IEnumerator ShowResults(SessionReport report)
         {
-            var roots = garage.GetRootGameObjects();
-            var rig = roots.Select(root => root.GetComponentInChildren<XROrigin>())
-                .FirstOrDefault(origin => origin != null);
-            if (rig == null || rig.Camera == null || !Application.CanStreamedLevelBeLoaded(ResultsSceneName))
-            {
-                AddLog("Не удалось открыть сцену результатов.");
-                yield break;
-            }
-
             _isLoadingClient = true;
             HideOperatorPanel();
-            yield return SceneManager.LoadSceneAsync(ResultsSceneName, LoadSceneMode.Additive);
-
-            var results = SceneManager.GetSceneByName(ResultsSceneName);
-            var view = results.GetRootGameObjects()
-                .Select(root => root.GetComponentInChildren<SessionResultsView>())
-                .FirstOrDefault(screen => screen != null);
-            if (view == null)
-            {
-                yield return SceneManager.UnloadSceneAsync(results);
-                _isLoadingClient = false;
-                AddLog("Экран результатов отсутствует.");
-                yield break;
-            }
-
-            foreach (var root in roots)
-            {
-                if (root == rig.transform.root.gameObject || root.GetComponent<EventSystem>() != null ||
-                    root.GetComponent<XRInteractionManager>() != null)
-                {
-                    SceneManager.MoveGameObjectToScene(root, results);
-                }
-            }
-
-            SceneManager.SetActiveScene(results);
-            view.Show(report, rig.Camera.transform, rig.transform.position.y, OnStopServerClicked);
-            yield return SceneManager.UnloadSceneAsync(garage);
+            yield return _scenes.ShowResults(report, OnStopServerClicked, AddLog);
             _isLoadingClient = false;
         }
 
@@ -239,18 +202,7 @@ namespace SkillForge.UI
             else
                 _networkManager.StopServer();
 
-            var clientScene = SceneManager.GetSceneByName(ClientSceneName);
-            if (clientScene.isLoaded)
-            {
-                yield return SceneManager.UnloadSceneAsync(clientScene);
-            }
-
-            var results = SceneManager.GetSceneByName(ResultsSceneName);
-            if (results.isLoaded)
-            {
-                SceneManager.SetActiveScene(gameObject.scene);
-                yield return SceneManager.UnloadSceneAsync(results);
-            }
+            yield return _scenes.UnloadAll(gameObject.scene);
 
             _serverEventSystem.enabled = true;
             _backdropCamera.enabled = true;
@@ -268,16 +220,14 @@ namespace SkillForge.UI
             }
 
             var scenario = _scenarios[_scenarioDropdown.value];
-            _networkManager.StartSession(new SessionConfig
+            var started = _networkManager.StartSession(new SessionConfig
             {
                 scenarioId = scenario.scenarioId,
                 mode = SessionMode.Training
             });
-        }
 
-        public void UpdateSessionState(bool isActive)
-        {
-            if (isActive && IsGarageLoaded()) HideOperatorPanel();
+            AddLog(started ? $"Занятие запущено: {scenario.scenarioName}." : "Не удалось запустить занятие.");
+            if (started && _scenes.IsGarageLoaded) HideOperatorPanel();
             RefreshOperatorPanel();
         }
 
@@ -286,6 +236,16 @@ namespace SkillForge.UI
             if (_recentLog.Count == VisibleLogLines) _recentLog.Dequeue();
             _recentLog.Enqueue($"[{DateTime.Now:HH:mm:ss}] {message}");
             _logText.text = string.Join("\n", _recentLog);
+        }
+
+        private void OnPlayerJoined(int playerId)
+        {
+            AddLog($"Участник {playerId} подключился.");
+        }
+
+        private void OnPlayerLeft(int playerId)
+        {
+            AddLog($"Участник {playerId} отключился.");
         }
 
         private void OnReportGenerated(string path)
@@ -299,15 +259,10 @@ namespace SkillForge.UI
             _serverCanvas.enabled = false;
         }
 
-        private static bool IsGarageLoaded()
-        {
-            return SceneManager.GetSceneByName(ClientSceneName).isLoaded;
-        }
-
         private (bool host, bool inGarage, bool session, int step, int clients, int selectedScenario, int seats) ReadState()
         {
             var host = NetworkServer.active;
-            return (host, IsGarageLoaded(), host && _gameManager.IsSessionActive,
+            return (host, _scenes.IsGarageLoaded, host && _gameManager.IsSessionActive,
                 host ? _gameManager.CurrentStepIndex : 0, host ? NetworkServer.connections.Count : 0,
                 _scenarioDropdown.value, _playerCountDropdown.value + 1);
         }

@@ -1,7 +1,6 @@
 using System;
 using Mirror;
 using SkillForge.Core;
-using SkillForge.UI;
 using UnityEngine;
 using Zenject;
 
@@ -12,8 +11,6 @@ namespace SkillForge.Networking
         public event Action<int> OnPlayerJoined;
 
         public event Action<int> OnPlayerLeft;
-
-        public ServerUI serverUI;
 
         [Inject]
         private GameManager _gameManager;
@@ -35,13 +32,12 @@ namespace SkillForge.Networking
 
             if (_gameManager != null && _gameManager.IsSessionActive)
             {
-                conn.Send(new GameNetworkMessage { type = "session_state", payload = "1" });
+                conn.Send(new GameNetworkMessage { type = GameMessageType.SessionState, payload = "1" });
                 _gameManager.SendCurrentStep(conn);
             }
 
             Debug.Log($"[CustomNetworkManager] Player {playerId} connected.");
             OnPlayerJoined?.Invoke(playerId);
-            serverUI?.AddLog($"Player {playerId} connected.");
         }
 
         public override void OnServerDisconnect(NetworkConnectionToClient conn)
@@ -50,25 +46,20 @@ namespace SkillForge.Networking
 
             Debug.Log($"[CustomNetworkManager] Player {playerId} disconnected.");
             OnPlayerLeft?.Invoke(playerId);
-            serverUI?.AddLog($"Player {playerId} disconnected.");
 
             base.OnServerDisconnect(conn);
         }
 
         [Server]
-        public void StartSession(SessionConfig config)
+        public bool StartSession(SessionConfig config)
         {
-            if (_gameManager != null)
-            {
-                _gameManager.StartSession(config);
-                serverUI?.UpdateSessionState(true);
-                serverUI?.AddLog($"Session started: {config.scenarioId} ({config.mode})");
-            }
-            else
+            if (_gameManager == null)
             {
                 Debug.LogError("[CustomNetworkManager] GameManager not found.");
-                serverUI?.AddLog("Error: GameManager not found.");
+                return false;
             }
+
+            return _gameManager.StartSession(config);
         }
 
         private void OnServerReceiveIntention(NetworkConnectionToClient conn, IntentionMessage msg)
@@ -90,8 +81,7 @@ namespace SkillForge.Networking
         {
             if (_gameManager == null) return;
 
-            _gameManager.RequestEndSession(conn);
+            _gameManager.RequestEndSession();
         }
-
     }
 }
